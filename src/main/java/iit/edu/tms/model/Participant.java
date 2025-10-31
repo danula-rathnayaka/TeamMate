@@ -1,6 +1,7 @@
 package iit.edu.tms.model;
 
 import iit.edu.tms.exception.InvalidAttributeException;
+import iit.edu.tms.util.RegexPatterns;
 
 public class Participant {
     private String id;
@@ -23,21 +24,12 @@ public class Participant {
         this.personalityType = personalityType;
     }
 
-    public Participant(String id, String name, String email, GameType game, int skillLevel, RoleType role) {
-        this.id = id;
-        this.name = name;
-        this.email = email;
-        this.game = game;
-        this.skillLevel = skillLevel;
-        this.role = role;
-    }
-
     public String getId() {
         return id;
     }
 
     public void setId(String id) {
-        if (id != null && id.matches("P\\d{3,}")) {
+        if (id != null && id.matches(RegexPatterns.PARTICIPANT_ID)) {
             this.id = id;
         } else {
             throw new InvalidAttributeException("ID must be in the format PXXX where X is a digit.");
@@ -53,7 +45,7 @@ public class Participant {
             throw new InvalidAttributeException("Name cannot be empty.");
         }
 
-        if (!name.matches("^[A-Za-z\\s]+$")) {
+        if (!name.matches(RegexPatterns.NAME)) {
             throw new InvalidAttributeException("Name cannot contain numbers.");
         }
 
@@ -65,9 +57,7 @@ public class Participant {
     }
 
     public void setEmail(String email) {
-        String emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
-
-        if (email != null && email.matches(emailRegex)) {
+        if (email != null && email.matches(RegexPatterns.EMAIL)) {
             this.email = email;
         } else {
             throw new InvalidAttributeException("Email must be in a valid format.");
@@ -117,4 +107,26 @@ public class Participant {
     public void setPersonalityType(PersonalityType personalityType) {
         this.personalityType = personalityType;
     }
+
+    @Override
+    public String toString() {
+        String result = "Participant{" +
+                "id='" + id + '\'' +
+                ", name='" + name + '\'' +
+                ", email='" + email + '\'' +
+                ", game=" + game +
+                ", skillLevel=" + skillLevel +
+                ", role=" + role;
+
+        if (personalityScore != 0) {
+            result += ", personalityScore=" + personalityScore;
+        }
+        if (personalityType != null) {
+            result += ", personalityType=" + personalityType;
+        }
+
+        result += '}';
+        return result;
+    }
+
 }
