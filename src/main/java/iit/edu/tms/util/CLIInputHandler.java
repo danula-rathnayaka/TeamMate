@@ -13,7 +13,7 @@ public class CLIInputHandler {
             System.out.print(prompt);
             String input = scanner.nextLine().trim();
             if (input.matches(regex)) return input;
-            System.out.println(errorMsg);
+            System.err.println(errorMsg);
         }
     }
 
@@ -33,5 +33,17 @@ public class CLIInputHandler {
                 "Invalid input. Please enter a number between 1 and " + enumValues.length);
 
         return enumValues[Integer.parseInt(input) - 1];
+    }
+
+    public static int promptInt(String prompt, int min, int max) {
+        while (true) {
+            System.out.print(prompt);
+            try {
+                int num = Integer.parseInt(scanner.nextLine().trim());
+                if (num >= min && num <= max) return num;
+            } catch (NumberFormatException ignored) {
+            }
+            System.err.println("Please enter a valid number between " + min + " and " + max);
+        }
     }
 }

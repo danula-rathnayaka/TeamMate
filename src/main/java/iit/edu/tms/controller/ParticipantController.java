@@ -3,7 +3,7 @@ package iit.edu.tms.controller;
 import iit.edu.tms.exception.InvalidAttributeException;
 import iit.edu.tms.model.GameType;
 import iit.edu.tms.model.Participant;
-import iit.edu.tms.model.PersonalityType;
+import iit.edu.tms.model.PersonalityResult;
 import iit.edu.tms.model.RoleType;
 import iit.edu.tms.service.ParticipantService;
 import iit.edu.tms.service.impl.ParticipantServiceImpl;
@@ -12,8 +12,8 @@ import iit.edu.tms.util.LoggerService;
 import iit.edu.tms.util.RegexPatterns;
 import iit.edu.tms.util.SurveyQuestionLoader;
 
-import java.util.AbstractMap;
 import java.util.List;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 
@@ -21,21 +21,22 @@ public class ParticipantController {
     private static final Logger logger = LoggerService.getLogger(ParticipantController.class);
     private final ParticipantService service = new ParticipantServiceImpl();
 
-    // Main method for running the CLI application
-    public static void main(String[] args) {
-        ParticipantController controller = new ParticipantController();
-        controller.registerParticipant();
-    }
-
     public void registerParticipant() {
         try {
             System.out.println("==== Participant Registration ====");
 
-            String id = CLIInputHandler.promptValidated(
-                    "Please enter Participant ID: ",
-                    RegexPatterns.PARTICIPANT_ID,
-                    "Invalid ID format. Please enter in the format PXXX"
-            ).toUpperCase();
+            String id = "";
+            while (true) {
+                id = CLIInputHandler.promptValidated(
+                        "Please enter Participant ID: ",
+                        RegexPatterns.PARTICIPANT_ID,
+                        "Invalid ID format. Please enter in the format PXXX"
+                ).toUpperCase();
+
+                if (service.isParticipantIdExist(id)) {
+                    System.err.println("The ID already exists. Please enter a new Participant ID.");
+                } else break;
+            }
 
             String name = CLIInputHandler.promptValidated(
                     "Please enter Participant Name: ",
@@ -43,32 +44,36 @@ public class ParticipantController {
                     "Name cannot be empty and must only contain letters and spaces."
             );
 
-            String email = CLIInputHandler.promptValidated(
-                    "Please enter Participant Email: ",
-                    RegexPatterns.EMAIL,
-                    "Invalid email format. Please enter a valid email."
-            );
+            String email = "";
+            while (true) {
+                email = CLIInputHandler.promptValidated(
+                        "Please enter Participant Email: ",
+                        RegexPatterns.EMAIL,
+                        "Invalid email format. Please enter a valid email."
+                );
+
+                if (service.isParticipantEmailExist(email)) {
+                    System.err.println("The email already exists. Please enter a new Participant Email.");
+                } else break;
+            }
 
             GameType game = CLIInputHandler.selectEnumType(GameType.class);
 
-            Integer skillLevel = Integer.parseInt(CLIInputHandler.promptValidated(
-                    "Please enter Skill Level (1-10): ",
-                    RegexPatterns.SKILL_LEVEL,
-                    "Invalid Skill Level. Please enter a number between 1 and 10."
-            ));
+            int skillLevel = CLIInputHandler.promptInt("Please enter Skill Level (1-10): ", 1, 10);
 
             RoleType role = CLIInputHandler.selectEnumType(RoleType.class);
 
             System.out.println("Please take this quick survey to find your personality.");
 
-            AbstractMap.SimpleEntry<Integer, PersonalityType> personalityData = service.processSurvey(takePersonalitySurvey(SurveyQuestionLoader.loadQuestions()));
+            PersonalityResult personalityResult = service.processSurvey(takePersonalitySurvey(SurveyQuestionLoader.loadQuestions()));
 
-            service.saveParticipant(new Participant(id, name, email, game, skillLevel, role, personalityData.getKey(), personalityData.getValue()));
+            service.saveParticipant(new Participant(id, name, email, game, skillLevel, role, personalityResult.score(), personalityResult.type()));
+            logger.log(Level.INFO, "Participant registered: {0}", id);
         } catch (InvalidAttributeException e) {
             System.err.println("\nError: " + e.getMessage());
         } catch (Exception e) {
             System.err.println("\nAn unexpected error occurred. Please try again.");
-            logger.severe(e.getMessage());
+            logger.log(Level.SEVERE, "Unexpected exception in registerParticipant", e);
         }
     }
 
