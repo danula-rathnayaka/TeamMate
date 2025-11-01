@@ -6,6 +6,8 @@ import iit.edu.tms.service.CSVService;
 import iit.edu.tms.util.CLIInputHandler;
 import iit.edu.tms.util.LoggerService;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.logging.Logger;
 
 public class CSVController {
@@ -21,7 +23,7 @@ public class CSVController {
 
         String csvPath = CLIInputHandler.promptValidated(
                 "Please enter CSV file path to import: ",
-                "^([a-zA-Z]:\\\\(?:[\\w\\s\\-()]+\\\\)*[\\w\\s\\-()]+\\.csv|/(?:[^/ ]+/)*[^/ ]+\\.csv)$",
+                input -> Files.exists(Path.of(input)) && input.toLowerCase().endsWith(".csv"),
                 "Invalid path. Please enter a valid .csv file path."
         );
 

@@ -1,6 +1,7 @@
 package iit.edu.tms.util;
 
 import java.util.Scanner;
+import java.util.function.Predicate;
 
 public class CLIInputHandler {
     private static final Scanner scanner = new Scanner(System.in);
@@ -13,6 +14,15 @@ public class CLIInputHandler {
             System.out.print(prompt);
             String input = scanner.nextLine().trim();
             if (input.matches(regex)) return input;
+            System.err.println(errorMsg);
+        }
+    }
+
+    public static String promptValidated(String prompt, Predicate<String> validator, String errorMsg) {
+        while (true) {
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim();
+            if (validator.test(input)) return input;
             System.err.println(errorMsg);
         }
     }

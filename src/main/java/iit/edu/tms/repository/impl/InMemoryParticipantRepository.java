@@ -3,19 +3,34 @@ package iit.edu.tms.repository.impl;
 import iit.edu.tms.model.Participant;
 import iit.edu.tms.repository.ParticipantRepository;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 public class InMemoryParticipantRepository implements ParticipantRepository {
-    private final Map<String, Participant> participantsById = new HashMap<>();
-    private final Set<String> emails = new HashSet<>();
+    private final ConcurrentMap<String, Participant> participantsById = new ConcurrentHashMap<>();
+    private final ConcurrentMap<String, Participant> participantsByEmail = new ConcurrentHashMap<>();
+    private final List<Participant> participantList = Collections.synchronizedList(new ArrayList<>());
 
     @Override
     public void saveParticipant(Participant participant) {
         participantsById.put(participant.getId(), participant);
-        emails.add(participant.getEmail());
+        participantsByEmail.put(participant.getEmail(), participant);
+        participantList.add(participant);
+    }
+
+    @Override
+    public void saveAllParticipants(List<Participant> participants) {
+        synchronized (participantList) {
+            for (Participant p : participants) {
+                participantsById.put(p.getId(), p);
+                participantsByEmail.put(p.getEmail(), p);
+                participantList.add(p);
+            }
+        }
     }
 
     @Override
@@ -25,6 +40,22 @@ public class InMemoryParticipantRepository implements ParticipantRepository {
 
     @Override
     public boolean isParticipantEmailExist(String email) {
-        return emails.contains(email);
+        return participantsByEmail.containsKey(email);
+    }
+
+    @Override
+    public Set<String> getAllParticipantIds() {
+        return participantsById.keySet();
+    }
+
+    @Override
+    public Set<String> getAllParticipantEmails() {
+        return participantsByEmail.keySet();
+    }
+
+    public List<Participant> getAllParticipants() {
+        synchronized (participantList) {
+            return new ArrayList<>(participantList);
+        }
     }
 }

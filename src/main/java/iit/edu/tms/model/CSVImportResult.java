@@ -6,19 +6,24 @@ import java.util.List;
 public class CSVImportResult {
     private final int successCount;
     private final int errorCount;
-    private final int alreadyExistsCount;
+    private final int duplicateIdCount;
+    private final int duplicateEmailCount;
 
     private final List<String> successfulIds;
     private final List<String> errorIds;
-    private final List<String> alreadyExistsIds;
+    private final List<String> duplicateIds;
+    private final List<String> duplicateEmails;
 
-    public CSVImportResult(List<String> successfulIds, List<String> errorIds, List<String> alreadyExistsIds) {
+    public CSVImportResult(List<String> successfulIds, List<String> errorIds,
+                           List<String> duplicateIds, List<String> duplicateEmails) {
         this.successfulIds = successfulIds != null ? successfulIds : new ArrayList<>();
         this.errorIds = errorIds != null ? errorIds : new ArrayList<>();
-        this.alreadyExistsIds = alreadyExistsIds != null ? alreadyExistsIds : new ArrayList<>();
+        this.duplicateIds = duplicateIds != null ? duplicateIds : new ArrayList<>();
+        this.duplicateEmails = duplicateEmails != null ? duplicateEmails : new ArrayList<>();
         this.successCount = this.successfulIds.size();
         this.errorCount = this.errorIds.size();
-        this.alreadyExistsCount = this.alreadyExistsIds.size();
+        this.duplicateIdCount = this.duplicateIds.size();
+        this.duplicateEmailCount = this.duplicateEmails.size();
     }
 
     public int getSuccessCount() {
@@ -29,8 +34,12 @@ public class CSVImportResult {
         return errorCount;
     }
 
-    public int getAlreadyExistsCount() {
-        return alreadyExistsCount;
+    public int getDuplicateIdCount() {
+        return duplicateIdCount;
+    }
+
+    public int getDuplicateEmailCount() {
+        return duplicateEmailCount;
     }
 
     public List<String> getSuccessfulIds() {
@@ -41,16 +50,27 @@ public class CSVImportResult {
         return errorIds;
     }
 
-    public List<String> getAlreadyExistsIds() {
-        return alreadyExistsIds;
+    public List<String> getDuplicateIds() {
+        return duplicateIds;
+    }
+
+    public List<String> getDuplicateEmails() {
+        return duplicateEmails;
     }
 
     @Override
     public String toString() {
-        return "Success: " + successCount +
-                "\nDuplicates: " + alreadyExistsCount +
-                (alreadyExistsIds.isEmpty() ? "" : " -> " + alreadyExistsIds) +
-                "\nErrors: " + errorCount +
-                (errorIds.isEmpty() ? "" : " -> " + errorIds);
+        StringBuilder sb = new StringBuilder();
+        sb.append("Success: ").append(successCount).append("\n");
+        sb.append("Duplicate IDs: ").append(duplicateIdCount);
+        if (!duplicateIds.isEmpty()) sb.append(" -> ").append(duplicateIds);
+        sb.append("\n");
+        sb.append("Duplicate Emails: ").append(duplicateEmailCount);
+        if (!duplicateEmails.isEmpty()) sb.append(" -> ").append(duplicateEmails);
+        sb.append("\n");
+        sb.append("Errors: ").append(errorCount);
+        if (!errorIds.isEmpty()) sb.append(" -> ").append(errorIds);
+        sb.append("\n");
+        return sb.toString();
     }
 }
