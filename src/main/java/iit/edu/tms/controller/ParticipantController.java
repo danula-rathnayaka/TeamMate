@@ -6,7 +6,6 @@ import iit.edu.tms.model.Participant;
 import iit.edu.tms.model.PersonalityResult;
 import iit.edu.tms.model.RoleType;
 import iit.edu.tms.service.ParticipantService;
-import iit.edu.tms.service.impl.ParticipantServiceImpl;
 import iit.edu.tms.util.CLIInputHandler;
 import iit.edu.tms.util.LoggerService;
 import iit.edu.tms.util.RegexPatterns;
@@ -19,7 +18,11 @@ import java.util.logging.Logger;
 
 public class ParticipantController {
     private static final Logger logger = LoggerService.getLogger(ParticipantController.class);
-    private final ParticipantService service = new ParticipantServiceImpl();
+    private final ParticipantService service;
+
+    public ParticipantController(ParticipantService service) {
+        this.service = service;
+    }
 
     public void registerParticipant() {
         try {
