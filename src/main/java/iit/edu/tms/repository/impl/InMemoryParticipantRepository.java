@@ -3,10 +3,7 @@ package iit.edu.tms.repository.impl;
 import iit.edu.tms.model.Participant;
 import iit.edu.tms.repository.ParticipantRepository;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
@@ -51,6 +48,11 @@ public class InMemoryParticipantRepository implements ParticipantRepository {
     @Override
     public Set<String> getAllParticipantEmails() {
         return participantsByEmail.keySet();
+    }
+
+    @Override
+    public Optional<Participant> findById(String id) {
+        return Optional.ofNullable(participantsById.get(id));
     }
 
     public List<Participant> getAllParticipants() {

@@ -64,7 +64,9 @@ public class CSVParticipantParser {
     private static String strip(String s) {
         if (s == null) return "";
         s = s.trim();
-        if (s.startsWith("\"") && s.endsWith("\"")) return s.substring(1, s.length() - 1);
+        if (s.startsWith("\"") && s.endsWith("\"") && s.length() >= 2) {
+            s = s.substring(1, s.length() - 1).trim();
+        }
         return s;
     }
 }
