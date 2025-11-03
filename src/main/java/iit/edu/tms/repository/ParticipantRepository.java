@@ -20,4 +20,6 @@ public interface ParticipantRepository {
     Set<String> getAllParticipantEmails();
 
     Optional<Participant> findById(String p005);
+
+    List<Participant> getAllParticipants();
 }
