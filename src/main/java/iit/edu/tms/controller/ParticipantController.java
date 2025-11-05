@@ -1,6 +1,7 @@
 package iit.edu.tms.controller;
 
 import iit.edu.tms.exception.InvalidAttributeException;
+import iit.edu.tms.exception.SurveyLoadingException;
 import iit.edu.tms.model.GameType;
 import iit.edu.tms.model.Participant;
 import iit.edu.tms.model.PersonalityResult;
@@ -15,11 +16,11 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-
 public class ParticipantController {
     private static final Logger logger = LoggerService.getLogger(ParticipantController.class);
     private final ParticipantService service;
 
+    // Constructor injection of ParticipantService
     public ParticipantController(ParticipantService service) {
         this.service = service;
     }
@@ -28,6 +29,7 @@ public class ParticipantController {
         try {
             System.out.println("==== Participant Registration ====");
 
+            // Get valid and unique participant ID
             String id = "";
             while (true) {
                 id = CLIInputHandler.promptValidated(
@@ -37,16 +39,18 @@ public class ParticipantController {
                 ).toUpperCase();
 
                 if (service.isParticipantIdExist(id)) {
-                    System.err.println("The ID already exists. Please enter a new Participant ID.");
+                    System.out.println("The ID already exists. Please enter a new Participant ID.");
                 } else break;
             }
 
+            // Get participant name
             String name = CLIInputHandler.promptValidated(
                     "Please enter Participant Name: ",
                     RegexPatterns.NAME,
                     "Name cannot be empty and must only contain letters and spaces."
             );
 
+            // Get valid and unique email
             String email = "";
             while (true) {
                 email = CLIInputHandler.promptValidated(
@@ -56,27 +60,39 @@ public class ParticipantController {
                 );
 
                 if (service.isParticipantEmailExist(email)) {
-                    System.err.println("The email already exists. Please enter a new Participant Email.");
+                    System.out.println("The email already exists. Please enter a new Participant Email.");
                 } else break;
             }
 
+            // Select game type, skill level, and role
             GameType game = CLIInputHandler.selectEnumType(GameType.class);
-
             int skillLevel = CLIInputHandler.promptInt("Please enter Skill Level (1-10): ", 1, 10);
-
             RoleType role = CLIInputHandler.selectEnumType(RoleType.class);
 
             System.out.println("Please take this quick survey to find your personality.");
 
-            PersonalityResult personalityResult = service.processSurvey(takePersonalitySurvey(SurveyQuestionLoader.loadQuestions()));
+            // Process survey and calculate personality result
+            PersonalityResult personalityResult =
+                    service.processSurvey(takePersonalitySurvey(SurveyQuestionLoader.loadQuestions()));
 
-            service.saveParticipant(new Participant(id, name, email, game, skillLevel, role, personalityResult.score(), personalityResult.type()));
-            logger.log(Level.INFO, "Participant registered: {0}", id);
+            // Save the participant data
+            service.saveParticipant(new Participant(
+                    id, name, email, game, skillLevel, role,
+                    personalityResult.score(), personalityResult.type()
+            ));
+
+            System.out.println("Participant registered successfully: " + id);
+            logger.info("Participant registered successfully: " + id);
+
+        } catch (SurveyLoadingException e) {
+            // Handles errors related to survey questions loading
+            logger.log(Level.SEVERE, "Error loading survey questions: " + e.getMessage(), e);
         } catch (InvalidAttributeException e) {
-            System.err.println("\nError: " + e.getMessage());
+            // Even though unlikely here, this ensures the app won't crash if data breaks validation logic
+            logger.log(Level.SEVERE, "Unexpected Invalid Attribute: " + e.getMessage(), e);
         } catch (Exception e) {
-            System.err.println("\nAn unexpected error occurred. Please try again.");
-            logger.log(Level.SEVERE, "Unexpected exception in registerParticipant", e);
+            // Catch-all for any unexpected runtime errors and prevents the program from crashing in worst-case scenario
+            logger.log(Level.SEVERE, "An unexpected error occurred. Please try again.", e);
         }
     }
 
@@ -85,6 +101,7 @@ public class ParticipantController {
 
         List<Integer> scores = new java.util.ArrayList<>();
 
+        // Prompt user for each question and collect responses
         for (String question : questions) {
             int score = Integer.parseInt(CLIInputHandler.promptValidated(
                     question + " (1-5): ",

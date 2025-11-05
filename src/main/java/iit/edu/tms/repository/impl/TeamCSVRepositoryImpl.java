@@ -12,17 +12,21 @@ import java.util.List;
 
 public class TeamCSVRepositoryImpl implements TeamCSVRepository {
 
+    // Saves the list of teams to a CSV file
     @Override
     public String saveTeams(List<Team> teams, String fileName) throws IOException {
+        // Ensure there are teams to save
         if (teams == null || teams.isEmpty())
             throw new IllegalArgumentException("Team list is empty. Nothing to save.");
 
         Path path = Path.of(fileName);
 
+        // Write to CSV file
         try (BufferedWriter writer = Files.newBufferedWriter(path)) {
             writer.write("TeamID,ParticipantID,Name,Email,Role,Game,Personality");
             writer.newLine();
 
+            // Write each team and its members to the CSV
             for (Team team : teams) {
                 for (Participant p : team.getMembers()) {
                     writer.write(String.format(
@@ -31,9 +35,9 @@ public class TeamCSVRepositoryImpl implements TeamCSVRepository {
                             p.getId(),
                             p.getName(),
                             p.getEmail(),
+                            p.getRole(),
                             p.getGame(),
                             p.getSkillLevel(),
-                            p.getRole(),
                             p.getPersonalityScore(),
                             p.getPersonalityType()
                     ));
@@ -42,6 +46,7 @@ public class TeamCSVRepositoryImpl implements TeamCSVRepository {
             }
         }
 
+        // Return the file path where the teams were saved
         return path.toAbsolutePath().toString();
     }
 }

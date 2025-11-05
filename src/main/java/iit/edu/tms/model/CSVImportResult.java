@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class CSVImportResult {
+    // Private attributes to store counts and lists of IDs and emails
     private final int successCount;
     private final int errorCount;
     private final int duplicateIdCount;
@@ -14,6 +15,7 @@ public class CSVImportResult {
     private final List<String> duplicateIds;
     private final List<String> duplicateEmails;
 
+    // All args constructor to initialize the lists and calculate counts
     public CSVImportResult(List<String> successfulIds, List<String> errorIds,
                            List<String> duplicateIds, List<String> duplicateEmails) {
         this.successfulIds = successfulIds != null ? successfulIds : new ArrayList<>();
@@ -26,6 +28,7 @@ public class CSVImportResult {
         this.duplicateEmailCount = this.duplicateEmails.size();
     }
 
+    // Getters for all fields
     public int getSuccessCount() {
         return successCount;
     }
@@ -58,6 +61,7 @@ public class CSVImportResult {
         return duplicateEmails;
     }
 
+    // Override toString to display results in a readable format
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();

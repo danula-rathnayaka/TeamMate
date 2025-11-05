@@ -8,19 +8,22 @@ import iit.edu.tms.util.LoggerService;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class CSVController {
     private static final Logger logger = LoggerService.getLogger(CSVController.class);
     private final CSVService service;
 
+    // Constructor to inject the CSVService
     public CSVController(CSVService service) {
         this.service = service;
     }
 
     public void getCSVFilePath() {
-        System.out.println("== Import Participants from CSV ==");
+        System.out.println("\n== Import Participants from CSV ==");
 
+        // Prompt user for the CSV file path and validate input
         String csvPath = CLIInputHandler.promptValidated(
                 "Please enter CSV file path to import: ",
                 input -> Files.exists(Path.of(input)) && input.toLowerCase().endsWith(".csv"),
@@ -32,13 +35,20 @@ public class CSVController {
 
     private void handleCSVImport(String csvPath) {
         try {
+            // Attempt to import participants from the CSV
             CSVImportResult result = service.importParticipantsFromCSV(csvPath);
+
             System.out.println("\n=== CSV Import Summary ===");
             System.out.println(result);
+
             logger.info("CSV import completed successfully: " + csvPath);
         } catch (CSVImportException e) {
-            System.err.println("CSV import failed: " + e.getMessage());
-            logger.severe("CSV import error: " + e.getMessage());
+            // If CSV import fails, handle the exception
+            System.out.println("CSV import failed: " + e.getMessage());
+            logger.log(Level.INFO, "CSV import failed: ", e);
+        } catch (Exception e) {
+            // Catch-all for any unexpected runtime errors and prevents the program from crashing in worst-case scenario
+            logger.log(Level.SEVERE, "An unexpected error occurred. Please try again.", e);
         }
     }
 }

@@ -5,10 +5,13 @@ import iit.edu.tms.model.*;
 import iit.edu.tms.repository.ParticipantRepository;
 import iit.edu.tms.repository.impl.InMemoryParticipantRepository;
 import iit.edu.tms.service.impl.CSVServiceImpl;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
-import java.nio.file.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -114,23 +117,17 @@ class CSVServiceImplTest {
     }
 
     @Test
-    void testEmptyFile() throws Exception {
+    void testEmptyFile() throws IOException {
         Path csv = createTempCSV("empty.csv", "");
-        CSVImportResult result = service.importParticipantsFromCSV(csv.toString());
-        assertTrue(result.getSuccessfulIds().isEmpty());
-        assertTrue(result.getErrorIds().isEmpty());
-        assertTrue(result.getDuplicateIds().isEmpty());
-        assertTrue(result.getDuplicateEmails().isEmpty());
+        assertThrows(CSVImportException.class, () -> service.importParticipantsFromCSV(csv.toString()),
+                "Expected CSVImportException for an empty CSV file");
     }
 
     @Test
-    void testHeaderOnlyFile() throws Exception {
+    void testHeaderOnlyFile() throws IOException {
         Path csv = createTempCSV("header.csv", "ID,Name,Email,Game,Skill,Role,Score,PersonalityType");
-        CSVImportResult result = service.importParticipantsFromCSV(csv.toString());
-        assertTrue(result.getSuccessfulIds().isEmpty());
-        assertTrue(result.getErrorIds().isEmpty());
-        assertTrue(result.getDuplicateIds().isEmpty());
-        assertTrue(result.getDuplicateEmails().isEmpty());
+        assertThrows(CSVImportException.class, () -> service.importParticipantsFromCSV(csv.toString()),
+                "Expected CSVImportException for a header-only CSV file");
     }
 
     @Test

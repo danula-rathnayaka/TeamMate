@@ -4,6 +4,7 @@ import iit.edu.tms.exception.InvalidAttributeException;
 import iit.edu.tms.util.RegexPatterns;
 
 public class Participant {
+    // Participant attributes
     private String id;
     private String name;
     private String email;
@@ -13,6 +14,7 @@ public class Participant {
     private int personalityScore;
     private PersonalityType personalityType;
 
+    // Constructor to initialize participant's attributes
     public Participant(String id, String name, String email, GameType game, int skillLevel, RoleType role, int personalityScore, PersonalityType personalityType) {
         this.id = id;
         this.name = name;
@@ -24,11 +26,14 @@ public class Participant {
         this.personalityType = personalityType;
     }
 
+    // Getter and setter methods with validation logic
+
     public String getId() {
         return id;
     }
 
     public void setId(String id) {
+        // Validate participant ID format (must be "PXXX")
         if (id != null && id.matches(RegexPatterns.PARTICIPANT_ID)) {
             this.id = id;
         } else {
@@ -41,14 +46,13 @@ public class Participant {
     }
 
     public void setName(String name) {
+        // Validate name (cannot be empty and must not contain numbers)
         if (name == null || name.trim().isEmpty()) {
             throw new InvalidAttributeException("Name cannot be empty.");
         }
-
         if (!name.matches(RegexPatterns.NAME)) {
             throw new InvalidAttributeException("Name cannot contain numbers.");
         }
-
         this.name = name.trim();
     }
 
@@ -57,6 +61,7 @@ public class Participant {
     }
 
     public void setEmail(String email) {
+        // Validate email format using regex
         if (email != null && email.matches(RegexPatterns.EMAIL)) {
             this.email = email;
         } else {
@@ -77,8 +82,10 @@ public class Participant {
     }
 
     public void setSkillLevel(int skillLevel) {
-        if (skillLevel < 1 || skillLevel > 10)
+        // Skill level must be between 1 and 10
+        if (skillLevel < 1 || skillLevel > 10) {
             throw new InvalidAttributeException("Skill level must be between 1 and 10.");
+        }
         this.skillLevel = skillLevel;
     }
 
@@ -95,8 +102,10 @@ public class Participant {
     }
 
     public void setPersonalityScore(int personalityScore) {
-        if (personalityScore < 20 || personalityScore > 100)
+        // Personality score must be between 20 and 100
+        if (personalityScore < 20 || personalityScore > 100) {
             throw new InvalidAttributeException("Personality score must be between 20 and 100.");
+        }
         this.personalityScore = personalityScore;
     }
 
@@ -108,6 +117,7 @@ public class Participant {
         this.personalityType = personalityType;
     }
 
+    // Override toString method to provide a formatted string of participant details
     @Override
     public String toString() {
         String result = "Participant{" +
@@ -118,6 +128,7 @@ public class Participant {
                 ", skillLevel=" + skillLevel +
                 ", role=" + role;
 
+        // Include personality score and type if available
         if (personalityScore != 0) {
             result += ", personalityScore=" + personalityScore;
         }
@@ -128,5 +139,4 @@ public class Participant {
         result += '}';
         return result;
     }
-
 }
