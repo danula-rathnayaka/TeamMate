@@ -1,4 +1,6 @@
 package iit.edu.tms.model;
 
-public record TeamFormationResult(Integer numOfTeams, String filePath) {
+import java.util.List;
+
+public record TeamFormationResult(List<Team> teams, List<Participant> remainderList) {
 }

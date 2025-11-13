@@ -19,7 +19,11 @@ public class TeamCSVRepositoryImpl implements TeamCSVRepository {
         if (teams == null || teams.isEmpty())
             throw new IllegalArgumentException("Team list is empty. Nothing to save.");
 
-        Path path = Path.of(fileName);
+        Path folderPath = Path.of("team_exports");
+        if (!Files.exists(folderPath)) {
+            Files.createDirectories(folderPath);
+        }
+        Path path = folderPath.resolve(fileName);
 
         // Write to CSV file
         try (BufferedWriter writer = Files.newBufferedWriter(path)) {
