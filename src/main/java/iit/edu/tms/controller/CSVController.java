@@ -1,5 +1,6 @@
 package iit.edu.tms.controller;
 
+import iit.edu.tms.auth.OrganizerSession;
 import iit.edu.tms.exception.CSVImportException;
 import iit.edu.tms.model.CSVImportResult;
 import iit.edu.tms.service.CSVService;
@@ -23,6 +24,21 @@ public class CSVController {
     public void getCSVFilePath() {
         System.out.println("\n== Import Participants from CSV ==");
 
+        OrganizerSession session = new OrganizerSession();
+
+        String pwd = CLIInputHandler.promptValidated(
+                "Enter organizer password: ",
+                s -> !s.isBlank(),
+                "Password cannot be empty"
+        );
+
+        if (!session.login(pwd)) {
+            System.out.println("Invalid password, access denied.");
+            return;
+        }
+
+        System.out.println("Success, access granted.");
+
         // Prompt user for the CSV file path and validate input
         String csvPath = CLIInputHandler.promptValidated(
                 "Please enter CSV file path to import: ",
@@ -31,6 +47,8 @@ public class CSVController {
         );
 
         handleCSVImport(csvPath);
+
+        session.logout();
     }
 
     private void handleCSVImport(String csvPath) {

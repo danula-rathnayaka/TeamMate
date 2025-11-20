@@ -1,13 +1,9 @@
 package iit.edu.tms.controller;
 
-import iit.edu.tms.exception.CSVImportException;
+import iit.edu.tms.auth.OrganizerSession;
 import iit.edu.tms.exception.TeamFormationError;
 import iit.edu.tms.model.*;
-import iit.edu.tms.repository.impl.InMemoryParticipantRepository;
-import iit.edu.tms.repository.impl.TeamCSVRepositoryImpl;
 import iit.edu.tms.service.TeamService;
-import iit.edu.tms.service.impl.CSVServiceImpl;
-import iit.edu.tms.service.impl.TeamServiceImpl;
 import iit.edu.tms.util.CLIInputHandler;
 import iit.edu.tms.util.LoggerService;
 
@@ -26,35 +22,40 @@ public class TeamController {
         this.service = service;
     }
 
-    public static void main(String[] args) throws CSVImportException {
-        InMemoryParticipantRepository inMemoryParticipantRepository = new InMemoryParticipantRepository();
-        CSVServiceImpl CSVService = new CSVServiceImpl(inMemoryParticipantRepository);
-        CSVService.importParticipantsFromCSV("D:\\IIT\\Degree - AI and Data Science\\2nd Year - 1st Sem\\OOP\\OOP - CW\\Starter pack\\participants_sample.csv");
-
-        TeamController teamController = new TeamController(new TeamServiceImpl(inMemoryParticipantRepository, new TeamCSVRepositoryImpl()));
-        teamController.formTeams();
-    }
-
     // Method to prompt user for the team size
     public void formTeams() {
         System.out.println("=== Participant Team Formation ===");
 
+        OrganizerSession session = new OrganizerSession();
+
+        String pwd = CLIInputHandler.promptValidated(
+                "Enter organizer password: ",
+                s -> !s.isBlank(),
+                "Password cannot be empty"
+        );
+
+        if (!session.login(pwd)) {
+            System.out.println("Invalid password, access denied.");
+            return;
+        }
+
+        System.out.println("Success, access granted.");
+
         // Prompt user to input the team size, ensuring the input is valid (positive integer)
-        String teamSizeInput = CLIInputHandler.promptValidated(
+        Integer teamSizeInput = Integer.parseInt(CLIInputHandler.promptValidated(
                 "Please enter the team size (minimum 1): ",
                 "^[1-9]\\d*$",  // Regex to validate positive integer input
                 "Invalid input. Please enter a positive number greater than 0."
-        );
-
-        // Convert the team size input to an integer
-        int teamSize = Integer.parseInt(teamSizeInput);
+        ));
 
         // Call method to handle team formation process
-        handleTeamFormation(teamSize);
+        handleTeamFormation(teamSizeInput, session);
+
+        session.logout();
     }
 
     // Method to handle the team formation logic
-    private void handleTeamFormation(Integer teamSize) {
+    private void handleTeamFormation(Integer teamSize, OrganizerSession session) {
         try {
             // Call the service to form teams and get the result
             ValidationReport report = service.validateDataset(teamSize);
@@ -68,7 +69,7 @@ public class TeamController {
 
             int maxSameGamePerTeam = service.computeGameCap(report, teamSize, opts);
 
-            TeamFormationResult teamFormationResult = service.formTeams(teamSize, report, opts, maxSameGamePerTeam);
+            TeamFormationResult teamFormationResult = service.formTeams(teamSize, report, opts, maxSameGamePerTeam, session);
 
             System.out.println("Team Formation Completed. Optimising Result");
 

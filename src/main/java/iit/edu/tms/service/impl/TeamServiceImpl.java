@@ -1,5 +1,6 @@
 package iit.edu.tms.service.impl;
 
+import iit.edu.tms.auth.OrganizerSession;
 import iit.edu.tms.exception.TeamFormationError;
 import iit.edu.tms.model.*;
 import iit.edu.tms.repository.ParticipantRepository;
@@ -23,7 +24,12 @@ public class TeamServiceImpl implements TeamService {
     }
 
     @Override
-    public TeamFormationResult formTeams(Integer teamSize, ValidationReport report, FormationOptions opts, int maxSameGamePerTeam) throws TeamFormationError {
+    public TeamFormationResult formTeams(Integer teamSize, ValidationReport report, FormationOptions opts, int maxSameGamePerTeam, OrganizerSession session) throws TeamFormationError {
+        if (!session.isAuthenticated()) {
+            throw new TeamFormationError("Organizer authentication required");
+        }
+        if (report.getParticipants().isEmpty())
+            throw new TeamFormationError("No participants found");
         if (teamSize == null || teamSize <= 0) throw new TeamFormationError("Team size must be > 0");
 
         List<Team> teams = IntStream.range(1, report.getNumTeams() + 1)
