@@ -35,14 +35,14 @@ public class Main {
             System.out.println("3. Form Teams");
             System.out.println("4. Exit");
 
-            String choice = CLIInputHandler.promptValidated(
+            String choice = CLIInputHandler.getValidatedInput(
                     "Please select an option (1-4): ",
                     "^[1-4]$",
                     "Invalid choice. Enter 1, 2, 3, or 4."
             );
 
             switch (choice) {
-                case "1" -> csvController.getCSVFilePath();
+                case "1" -> csvController.importFromCSV();
                 case "2" -> participantController.registerParticipant();
                 case "3" -> teamController.formTeams();
                 case "4" -> {

@@ -1,8 +1,10 @@
 package iit.edu.tms.service;
 
+import iit.edu.tms.exception.InvalidAttributeException;
 import iit.edu.tms.model.*;
 import iit.edu.tms.repository.impl.InMemoryParticipantRepository;
 import iit.edu.tms.service.impl.ParticipantServiceImpl;
+import iit.edu.tms.service.result.PersonalityResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +37,7 @@ class ParticipantServiceImplTest {
 
     @Test
     void testProcessSurvey_EmptyList() {
-        Exception exception = assertThrows(IllegalArgumentException.class, () ->
+        Exception exception = assertThrows(InvalidAttributeException.class, () ->
                 service.processSurvey(List.of())
         );
         assertEquals("Survey responses cannot be null or empty.", exception.getMessage());

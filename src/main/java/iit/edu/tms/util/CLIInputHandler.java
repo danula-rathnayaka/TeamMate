@@ -12,7 +12,7 @@ public class CLIInputHandler {
     }
 
     // Prompts user for input until it matches a given regex pattern
-    public static String promptValidated(String prompt, String regex, String errorMsg) {
+    public static String getValidatedInput(String prompt, String regex, String errorMsg) {
         while (true) {
             System.out.print(prompt);
             System.out.flush();
@@ -28,7 +28,7 @@ public class CLIInputHandler {
     }
 
     // Prompts user for input until the provided validator returns true
-    public static String promptValidated(String prompt, Predicate<String> validator, String errorMsg) {
+    public static String getValidatedInput(String prompt, Predicate<String> validator, String errorMsg) {
         while (true) {
             System.out.print(prompt);
             String input = scanner.nextLine().trim();
@@ -49,18 +49,14 @@ public class CLIInputHandler {
         System.out.println();
 
         // Gets number of the selected after validation
-        String input = promptValidated(
-                "Enter choice (1-" + enumValues.length + "): ",
-                s -> {
-                    try {
-                        int choice = Integer.parseInt(s);
-                        return choice >= 1 && choice <= enumValues.length;
-                    } catch (NumberFormatException e) {
-                        return false;
-                    }
-                },
-                "Invalid input. Please enter a number between 1 and " + enumValues.length
-        );
+        String input = getValidatedInput("Enter choice (1-" + enumValues.length + "): ", s -> {
+            try {
+                int choice = Integer.parseInt(s);
+                return choice >= 1 && choice <= enumValues.length;
+            } catch (NumberFormatException e) {
+                return false;
+            }
+        }, "Invalid input. Please enter a number between 1 and " + enumValues.length);
 
         return enumValues[Integer.parseInt(input) - 1];
     }

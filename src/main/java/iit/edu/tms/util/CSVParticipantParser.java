@@ -63,7 +63,7 @@ public class CSVParticipantParser {
 
         // Handle personality type
         PersonalityType personalityType = personalityTypeStr.isEmpty()
-                ? PersonalityClassifier.classify(score)  // Classify based on score if not provided
+                ? PersonalityType.classify(score)  // Classify based on score if not provided
                 : PersonalityType.fromString(personalityTypeStr);  // Use provided personality type
 
         // Validate the personality type

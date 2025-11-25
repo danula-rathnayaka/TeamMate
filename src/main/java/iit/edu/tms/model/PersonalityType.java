@@ -2,16 +2,25 @@ package iit.edu.tms.model;
 
 public enum PersonalityType {
     // Enum constants representing different personality types
-    LEADER("Leader"),
-    BALANCED("Balanced"),
-    THINKER("Thinker"),
-    OBSERVER("Observer");
+    LEADER("Leader"), BALANCED("Balanced"), THINKER("Thinker"), OBSERVER("Observer");
 
     private final String displayName;
 
     // Constructor to initialize the display name for the enum constant
     PersonalityType(String displayName) {
         this.displayName = displayName;
+    }
+
+    public static PersonalityType classify(double score) {
+        if (score >= 90) {
+            return PersonalityType.LEADER;  // 90 <= score <= 100 (Leader)
+        } else if (score >= 70) {
+            return PersonalityType.BALANCED;  // 70 <= score < 90 (Balanced)
+        } else if (score >= 50) {
+            return PersonalityType.THINKER;  // 50 <= score < 70 (Thinker)
+        } else {
+            return PersonalityType.OBSERVER;  // 0 <= score < 50 (Observer)
+        }
     }
 
     // Method to get the enum constant based on a string input (case-insensitive)
