@@ -4,19 +4,19 @@ import iit.edu.tms.auth.OrganizerSession;
 import iit.edu.tms.exception.TeamFormationError;
 import iit.edu.tms.model.FormationOptions;
 import iit.edu.tms.model.Team;
-import iit.edu.tms.model.TeamFormationResult;
-import iit.edu.tms.model.ValidationReport;
+import iit.edu.tms.service.result.TeamFormationResult;
+import iit.edu.tms.service.result.ValidationResult;
 
 import java.util.List;
 
 public interface TeamService {
-    TeamFormationResult formTeams(Integer teamSize, ValidationReport report, FormationOptions opts, int maxSameGamePerTeam, OrganizerSession session) throws TeamFormationError;
+    TeamFormationResult formTeams(Integer teamSize, ValidationResult report, FormationOptions opts, int maxSameGamePerTeam, OrganizerSession session) throws TeamFormationError;
 
-    ValidationReport validateDataset(int teamSize) throws TeamFormationError;
+    ValidationResult validateDataset(int teamSize) throws TeamFormationError;
 
-    FormationOptions askUserForFormationOptions(ValidationReport report);
+    FormationOptions askUserForFormationOptions(ValidationResult report);
 
-    int computeGameCap(ValidationReport report, int teamSize, FormationOptions opts);
+    int computeGameCap(ValidationResult report, int teamSize, FormationOptions opts);
 
     List<Team> optimizeTeamSkillBalance(
             List<Team> teams,

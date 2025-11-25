@@ -6,6 +6,9 @@ import iit.edu.tms.model.*;
 import iit.edu.tms.repository.ParticipantRepository;
 import iit.edu.tms.repository.TeamCSVRepository;
 import iit.edu.tms.service.TeamService;
+import iit.edu.tms.service.result.TeamFormationResult;
+import iit.edu.tms.service.result.TeamScore;
+import iit.edu.tms.service.result.ValidationResult;
 import iit.edu.tms.util.CLIInputHandler;
 
 import java.io.IOException;
@@ -24,7 +27,7 @@ public class TeamServiceImpl implements TeamService {
     }
 
     @Override
-    public TeamFormationResult formTeams(Integer teamSize, ValidationReport report, FormationOptions opts, int maxSameGamePerTeam, OrganizerSession session) throws TeamFormationError {
+    public TeamFormationResult formTeams(Integer teamSize, ValidationResult report, FormationOptions opts, int maxSameGamePerTeam, OrganizerSession session) throws TeamFormationError {
         if (!session.isAuthenticated()) {
             throw new TeamFormationError("Organizer authentication required");
         }
@@ -93,8 +96,8 @@ public class TeamServiceImpl implements TeamService {
     }
 
     @Override
-    public ValidationReport validateDataset(int teamSize) throws TeamFormationError {
-        ValidationReport report = new ValidationReport();
+    public ValidationResult validateDataset(int teamSize) throws TeamFormationError {
+        ValidationResult report = new ValidationResult();
         List<Participant> participants = participantRepository.getAllParticipants();
         if (participants.isEmpty()) throw new TeamFormationError("No participants found");
 
@@ -150,7 +153,7 @@ public class TeamServiceImpl implements TeamService {
     }
 
     @Override
-    public FormationOptions askUserForFormationOptions(ValidationReport report) {
+    public FormationOptions askUserForFormationOptions(ValidationResult report) {
         FormationOptions opts = new FormationOptions();
         List<String> warnings = report.getWarnings();
 
@@ -168,7 +171,7 @@ public class TeamServiceImpl implements TeamService {
             System.out.println("\nNot enough Leaders (" + report.getLeaders() + " < " + report.getNumTeams() + "). How do you want to proceed?");
             System.out.println("[1] Allow some teams to have NO leader");
             System.out.println("[2] Abort and fix data");
-            String choice = CLIInputHandler.promptValidated("Enter 1/2: ", s -> s.equals("1") || s.equals("2"), "Invalid choice. Enter 1 or 2.");
+            String choice = CLIInputHandler.getValidatedInput("Enter 1/2: ", s -> s.equals("1") || s.equals("2"), "Invalid choice. Enter 1 or 2.");
             if ("1".equals(choice)) {
                 opts.setAllowTeamsWithoutLeader(true);
             } else {
@@ -180,7 +183,7 @@ public class TeamServiceImpl implements TeamService {
 //            System.out.println("[1] Treat extras as normal participants");
             System.out.println("[1] Allow up to many leaders per team");
             System.out.println("[2] Abort and update dataset");
-            String choice = CLIInputHandler.promptValidated("Enter 1/2: ", s -> s.equals("1") || s.equals("2"), "Invalid choice. Enter 1 or 2.");
+            String choice = CLIInputHandler.getValidatedInput("Enter 1/2: ", s -> s.equals("1") || s.equals("2"), "Invalid choice. Enter 1 or 2.");
             if ("2".equals(choice)) {
                 opts.setProceed(false);
                 return opts;
@@ -195,7 +198,7 @@ public class TeamServiceImpl implements TeamService {
             System.out.println("Options:");
             System.out.println("[1] Proceed with soft constraints");
             System.out.println("[2] Abort and update dataset");
-            String choice = CLIInputHandler.promptValidated("Enter 1/2: ", s -> s.equals("1") || s.equals("2"), "Invalid choice. Enter 1 or 2.");
+            String choice = CLIInputHandler.getValidatedInput("Enter 1/2: ", s -> s.equals("1") || s.equals("2"), "Invalid choice. Enter 1 or 2.");
             if ("2".equals(choice)) {
                 opts.setProceed(false);
                 return opts;
@@ -208,7 +211,7 @@ public class TeamServiceImpl implements TeamService {
                 System.out.println("\nHigh concentration detected in one game (" + maxFreq + " players >60%).");
                 System.out.println("[1] Enforce strict game cap");
                 System.out.println("[2] Relax game cap");
-                String choice = CLIInputHandler.promptValidated("Enter 1/2: ", s -> s.equals("1") || s.equals("2"), "Invalid choice. Enter 1 or 2.");
+                String choice = CLIInputHandler.getValidatedInput("Enter 1/2: ", s -> s.equals("1") || s.equals("2"), "Invalid choice. Enter 1 or 2.");
                 opts.setRelaxGameCap("2".equals(choice));
             }
         }
@@ -219,7 +222,7 @@ public class TeamServiceImpl implements TeamService {
             System.out.println("[1] Auto-distribute leftovers");
             System.out.println("[2] Prompt per leftover");
             System.out.println("[3] Keep unassigned for manual handling");
-            String choice = CLIInputHandler.promptValidated("Enter 1/2/3: ", s -> s.matches("[1-3]"), "Invalid choice. Enter 1, 2, or 3.");
+            String choice = CLIInputHandler.getValidatedInput("Enter 1/2/3: ", s -> s.matches("[1-3]"), "Invalid choice. Enter 1, 2, or 3.");
             opts.setRemainderPolicy(switch (choice) {
                 case "1" -> RemainderPolicy.AUTO_DISTRIBUTE;
                 case "2" -> RemainderPolicy.PROMPT_PER_ITEM;
@@ -236,7 +239,7 @@ public class TeamServiceImpl implements TeamService {
         return opts;
     }
 
-    public int computeGameCap(ValidationReport report, int teamSize, FormationOptions opts) {
+    public int computeGameCap(ValidationResult report, int teamSize, FormationOptions opts) {
         int cap = Math.min(2, teamSize); // TODO: Check only 2 min
         long maxFreq = report.getGameCounts().values().stream().mapToLong(Long::longValue).max().orElse(0L);
         if (opts.isRelaxGameCap()) {
@@ -497,7 +500,7 @@ public class TeamServiceImpl implements TeamService {
             System.out.println("[1] Add to the smallest team");
             System.out.println("[2] Skip (keep unassigned for manual handling)");
 
-            String choice = CLIInputHandler.promptValidated(
+            String choice = CLIInputHandler.getValidatedInput(
                     "Enter choice (1/2): ",
                     s -> s.equals("1") || s.equals("2"),
                     "Invalid input. Please enter 1 or 2."

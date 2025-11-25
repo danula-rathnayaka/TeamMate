@@ -1,11 +1,15 @@
-package iit.edu.tms.model;
+package iit.edu.tms.service.result;
+
+import iit.edu.tms.model.GameType;
+import iit.edu.tms.model.Participant;
+import iit.edu.tms.model.RoleType;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class ValidationReport {
+public class ValidationResult {
     private int total;
     private int numTeams;
     private int teamSize;

@@ -2,7 +2,7 @@ package iit.edu.tms.service;
 
 import iit.edu.tms.exception.InvalidAttributeException;
 import iit.edu.tms.model.Participant;
-import iit.edu.tms.model.PersonalityResult;
+import iit.edu.tms.service.result.PersonalityResult;
 
 import java.util.List;
 

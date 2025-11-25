@@ -4,6 +4,8 @@ import iit.edu.tms.auth.OrganizerSession;
 import iit.edu.tms.exception.TeamFormationError;
 import iit.edu.tms.model.*;
 import iit.edu.tms.service.TeamService;
+import iit.edu.tms.service.result.TeamFormationResult;
+import iit.edu.tms.service.result.ValidationResult;
 import iit.edu.tms.util.CLIInputHandler;
 import iit.edu.tms.util.LoggerService;
 
@@ -28,7 +30,7 @@ public class TeamController {
 
         OrganizerSession session = new OrganizerSession();
 
-        String pwd = CLIInputHandler.promptValidated(
+        String pwd = CLIInputHandler.getValidatedInput(
                 "Enter organizer password: ",
                 s -> !s.isBlank(),
                 "Password cannot be empty"
@@ -42,7 +44,7 @@ public class TeamController {
         System.out.println("Success, access granted.");
 
         // Prompt user to input the team size, ensuring the input is valid (positive integer)
-        Integer teamSizeInput = Integer.parseInt(CLIInputHandler.promptValidated(
+        Integer teamSizeInput = Integer.parseInt(CLIInputHandler.getValidatedInput(
                 "Please enter the team size (minimum 1): ",
                 "^[1-9]\\d*$",  // Regex to validate positive integer input
                 "Invalid input. Please enter a positive number greater than 0."
@@ -58,7 +60,7 @@ public class TeamController {
     private void handleTeamFormation(Integer teamSize, OrganizerSession session) {
         try {
             // Call the service to form teams and get the result
-            ValidationReport report = service.validateDataset(teamSize);
+            ValidationResult report = service.validateDataset(teamSize);
             report.print();
 
             FormationOptions opts = service.askUserForFormationOptions(report);
@@ -88,7 +90,7 @@ public class TeamController {
                 for (Participant r : teamFormationResult.remainderList()) System.out.println("  " + r);
             }
 
-            String saveCSVInput = CLIInputHandler.promptValidated(
+            String saveCSVInput = CLIInputHandler.getValidatedInput(
                     "\nDo you want to save the teams as CSV? (yes/no): ",
                     "^(?i)(y|n|yes|no)$",
                     "Invalid input. Please type 'y', 'n', 'yes', or 'no'."

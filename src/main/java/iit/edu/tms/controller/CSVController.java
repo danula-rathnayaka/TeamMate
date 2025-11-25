@@ -2,7 +2,7 @@ package iit.edu.tms.controller;
 
 import iit.edu.tms.auth.OrganizerSession;
 import iit.edu.tms.exception.CSVImportException;
-import iit.edu.tms.model.CSVImportResult;
+import iit.edu.tms.service.result.CSVImportResult;
 import iit.edu.tms.service.CSVService;
 import iit.edu.tms.util.CLIInputHandler;
 import iit.edu.tms.util.LoggerService;
@@ -21,12 +21,12 @@ public class CSVController {
         this.service = service;
     }
 
-    public void getCSVFilePath() {
+    public void importFromCSV() {
         System.out.println("\n== Import Participants from CSV ==");
 
         OrganizerSession session = new OrganizerSession();
 
-        String pwd = CLIInputHandler.promptValidated(
+        String pwd = CLIInputHandler.getValidatedInput(
                 "Enter organizer password: ",
                 s -> !s.isBlank(),
                 "Password cannot be empty"
@@ -40,7 +40,7 @@ public class CSVController {
         System.out.println("Success, access granted.");
 
         // Prompt user for the CSV file path and validate input
-        String csvPath = CLIInputHandler.promptValidated(
+        String csvPath = CLIInputHandler.getValidatedInput(
                 "Please enter CSV file path to import: ",
                 input -> Files.exists(Path.of(input)) && input.toLowerCase().endsWith(".csv"),
                 "Invalid path. Please enter a valid .csv file path."

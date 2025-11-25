@@ -4,7 +4,7 @@ import iit.edu.tms.exception.InvalidAttributeException;
 import iit.edu.tms.exception.SurveyLoadingException;
 import iit.edu.tms.model.GameType;
 import iit.edu.tms.model.Participant;
-import iit.edu.tms.model.PersonalityResult;
+import iit.edu.tms.service.result.PersonalityResult;
 import iit.edu.tms.model.RoleType;
 import iit.edu.tms.service.ParticipantService;
 import iit.edu.tms.util.CLIInputHandler;
@@ -32,7 +32,7 @@ public class ParticipantController {
             // Get valid and unique participant ID
             String id = "";
             while (true) {
-                id = CLIInputHandler.promptValidated(
+                id = CLIInputHandler.getValidatedInput(
                         "Please enter Participant ID: ",
                         RegexPatterns.PARTICIPANT_ID,
                         "Invalid ID format. Please enter in the format PXXX"
@@ -44,7 +44,7 @@ public class ParticipantController {
             }
 
             // Get participant name
-            String name = CLIInputHandler.promptValidated(
+            String name = CLIInputHandler.getValidatedInput(
                     "Please enter Participant Name: ",
                     RegexPatterns.NAME,
                     "Name cannot be empty and must only contain letters and spaces."
@@ -53,7 +53,7 @@ public class ParticipantController {
             // Get valid and unique email
             String email = "";
             while (true) {
-                email = CLIInputHandler.promptValidated(
+                email = CLIInputHandler.getValidatedInput(
                         "Please enter Participant Email: ",
                         RegexPatterns.EMAIL,
                         "Invalid email format. Please enter a valid email."
@@ -103,7 +103,7 @@ public class ParticipantController {
 
         // Prompt user for each question and collect responses
         for (String question : questions) {
-            int score = Integer.parseInt(CLIInputHandler.promptValidated(
+            int score = Integer.parseInt(CLIInputHandler.getValidatedInput(
                     question + " (1-5): ",
                     "^[1-5]$",
                     "Invalid input. Please enter a number between 1 and 5."

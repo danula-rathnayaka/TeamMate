@@ -2,20 +2,19 @@ package iit.edu.tms.service.impl;
 
 import iit.edu.tms.exception.CSVImportException;
 import iit.edu.tms.exception.CSVReadException;
-import iit.edu.tms.model.CSVImportResult;
 import iit.edu.tms.model.Participant;
 import iit.edu.tms.repository.ParticipantRepository;
 import iit.edu.tms.service.CSVService;
-import iit.edu.tms.util.CSVParticipantParser;
+import iit.edu.tms.service.result.CSVImportResult;
+import iit.edu.tms.service.result.ParseResult;
+import iit.edu.tms.service.task.ParticipantParseTask;
 import iit.edu.tms.util.LoggerService;
 
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.nio.charset.MalformedInputException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.logging.Level;
@@ -34,12 +33,10 @@ public class CSVServiceImpl implements CSVService {
     public CSVImportResult importParticipantsFromCSV(String csvPath) throws CSVImportException {
         Path path = Path.of(csvPath);
 
-        // Check if the CSV file exists. If not, throw an exception
         if (!Files.exists(path)) {
             throw new CSVImportException("CSV file not found at path: " + csvPath);
         }
 
-        // Check if the file is empty (before even reading it)
         try {
             if (Files.size(path) == 0) {
                 throw new CSVImportException("CSV file is empty.");
@@ -48,88 +45,98 @@ public class CSVServiceImpl implements CSVService {
             throw new CSVImportException("Error accessing the file: " + e.getMessage(), e);
         }
 
-        // Set up a collection of existing participant IDs and emails from the repository to check for duplicates
-        Set<String> participantIds = new HashSet<>(repository.getAllParticipantIds());
-        Set<String> participantEmails = new HashSet<>(repository.getAllParticipantEmails());
+        // Build initial thread-safe sets seeded with existing repository values.
+        // Using ConcurrentHashMap.newKeySet() allows concurrent add/check operations.
+        Set<String> participantIds = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        Set<String> participantEmails = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        participantIds.addAll(repository.getAllParticipantIds());
+        participantEmails.addAll(repository.getAllParticipantEmails());
 
-        // Initialize lists to store results
         List<Participant> successParticipants = new ArrayList<>();
-        List<String> successIds = new ArrayList<>();
         List<String> errorIds = new ArrayList<>();
         List<String> duplicateIds = new ArrayList<>();
         List<String> duplicateEmails = new ArrayList<>();
 
+        // Decide thread pool size (tunable). Use at most available processors * 2 as a starting point.
+        int cpus = Runtime.getRuntime().availableProcessors();
+        int poolSize = Math.max(2, Math.min(32, cpus * 2));
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(poolSize);
+
+        List<java.util.concurrent.Callable<ParseResult>> tasks = new ArrayList<>();
+
         try (BufferedReader reader = Files.newBufferedReader(path)) {
             String firstLine = reader.readLine();
-
-            // If the first line is null or empty, throw an exception indicating the CSV is empty
             if (firstLine == null || firstLine.trim().isEmpty()) {
                 throw new CSVImportException("CSV file is empty.");
             }
 
-            // Check if there is no actual data after the header, if no data is found, throw an exception
             if (firstLine.toLowerCase().contains("email") && !reader.ready()) {
                 throw new CSVImportException("No data found in the CSV file after the header.");
             }
 
+            // Build tasks while reading lines. We number lines starting from 2 (if header present).
             String line;
-            int lineNumber = 1;
-
+            int lineNumber = 1; // header is line 1 (already read)
             while ((line = reader.readLine()) != null) {
                 lineNumber++;
+                final String currentLine = line;
+                final int currentLineNumber = lineNumber;
+                // Create a ParticipantParseTask and add to the tasks list
+                tasks.add(new ParticipantParseTask(currentLine, currentLineNumber,
+                        participantIds, participantEmails, logger));
+            }
 
-                // Skip empty lines
-                if (line.trim().isEmpty()) continue;
+            // Submit all tasks and wait for completion
+            java.util.List<java.util.concurrent.Future<ParseResult>> futures;
+            try {
+                futures = pool.invokeAll(tasks);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new CSVImportException("Import interrupted while parsing CSV.", e);
+            }
 
+            // Collect results
+            for (java.util.concurrent.Future<ParseResult> fut : futures) {
                 try {
-                    // Split the line by commas to extract columns and parse the participant data
-                    String[] cols = line.split(",", -1);
-                    Participant p = CSVParticipantParser.parse(cols, lineNumber);
+                    ParseResult r = fut.get(); // should not block long because invokeAll finished
+                    if (r == null) continue;
 
-                    // Check if the participant already exists (by ID or email)
-                    boolean isDuplicate = false;
-                    if (participantIds.contains(p.getId())) {
-                        duplicateIds.add(p.getId());
-                        isDuplicate = true;
+                    if (r.isSuccess()) {
+                        successParticipants.add(r.participant());
+                    } else if (r.isError()) {
+                        errorIds.add(r.errorMessage());
+                    } else if (r.isDuplicateBoth()) {
+                        duplicateIds.add(r.duplicateId());
+                        duplicateEmails.add(r.duplicateEmail());
+                    } else if (r.isDuplicateId()) {
+                        duplicateIds.add(r.duplicateId());
+                    } else if (r.isDuplicateEmail()) {
+                        duplicateEmails.add(r.duplicateEmail());
                     }
-                    if (participantEmails.contains(p.getEmail())) {
-                        duplicateEmails.add(p.getEmail());
-                        isDuplicate = true;
-                    }
-
-                    // Skip duplicates (ID and Email) and continue to the next line
-                    if (isDuplicate) continue;
-
-                    // Add the successfully parsed participant to the result lists
-                    successParticipants.add(p);
-                    successIds.add(p.getId());
-
-                    // Track the participant ID and email in the sets to prevent further duplicates
-                    participantIds.add(p.getId());
-                    participantEmails.add(p.getEmail());
-
-                } catch (CSVImportException ex) {
-                    // If an error occurs while parsing a participant log the error
-                    errorIds.add(ex.getMessage());
-                } catch (Exception ex) {
-                    // Catch-all for any unexpected runtime errors and prevents the program from crashing in worst-case scenario
-                    errorIds.add("Line " + lineNumber + ": " + ex.getMessage());
-                    logger.log(Level.SEVERE, "Unexpected error at line " + lineNumber, ex);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new CSVImportException("Interrupted while collecting parse results.", e);
+                } catch (Exception e) {
+                    // unexpected: log and record as error
+                    logger.log(Level.SEVERE, "Failed to get parse result", e);
+                    errorIds.add("Unknown error: " + e.getMessage());
                 }
             }
 
-            // Save all successfully parsed participants to the repository
-            repository.saveAllParticipants(successParticipants);
+            // Persist results in a single repository call (sequential, main thread)
+            if (!successParticipants.isEmpty()) {
+                repository.saveAllParticipants(successParticipants);
+            }
 
-        } catch (MalformedInputException e) {
-            // Handle the case where the CSV file has encoding issues
+        } catch (java.nio.charset.MalformedInputException e) {
             throw new CSVImportException("CSV file contains invalid characters or is not encoded in UTF-8. Please check the encoding of the file and re-save it in UTF-8 format.", e);
         } catch (IOException e) {
-            // If an I/O error occurs throw a CSVReadException
             throw new CSVReadException("Failed to read CSV file: " + e.getMessage(), e);
+        } finally {
+            // Shutdown thread pool
+            pool.shutdown();
         }
 
-        // Return a summary of the import process
-        return new CSVImportResult(successIds, errorIds, duplicateIds, duplicateEmails);
+        return new CSVImportResult(successParticipants, errorIds, duplicateIds, duplicateEmails);
     }
 }

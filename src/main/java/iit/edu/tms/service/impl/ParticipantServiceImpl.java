@@ -2,12 +2,11 @@ package iit.edu.tms.service.impl;
 
 import iit.edu.tms.exception.InvalidAttributeException;
 import iit.edu.tms.model.Participant;
-import iit.edu.tms.model.PersonalityResult;
+import iit.edu.tms.service.result.PersonalityResult;
 import iit.edu.tms.model.PersonalityType;
 import iit.edu.tms.repository.ParticipantRepository;
 import iit.edu.tms.service.ParticipantService;
 import iit.edu.tms.util.LoggerService;
-import iit.edu.tms.util.PersonalityClassifier;
 
 import java.util.List;
 import java.util.logging.Level;
@@ -38,12 +37,9 @@ public class ParticipantServiceImpl implements ParticipantService {
         double scaledScore = (total / (responses.size() * 5.0)) * 100.0;
 
         // Classify the personality type based on the scaled score
-        PersonalityType type = PersonalityClassifier.classify(scaledScore);
+        PersonalityType type = PersonalityType.classify(scaledScore);
 
-        logger.log(
-                Level.INFO,
-                "Processed survey: score=%f, type=%s".formatted(scaledScore, type)
-        );
+        logger.log(Level.INFO, "Processed survey: score=%f, type=%s".formatted(scaledScore, type));
 
         // Return a PersonalityResult with the rounded score and the determined personality type
         return new PersonalityResult((int) Math.round(scaledScore), type);

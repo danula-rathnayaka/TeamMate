@@ -1,4 +1,7 @@
-package iit.edu.tms.model;
+package iit.edu.tms.service.result;
+
+import iit.edu.tms.model.Participant;
+import iit.edu.tms.model.Team;
 
 import java.util.List;
 
