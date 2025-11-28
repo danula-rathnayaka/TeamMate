@@ -4,9 +4,9 @@ import iit.edu.tms.exception.InvalidAttributeException;
 import iit.edu.tms.exception.SurveyLoadingException;
 import iit.edu.tms.model.GameType;
 import iit.edu.tms.model.Participant;
-import iit.edu.tms.service.result.PersonalityResult;
 import iit.edu.tms.model.RoleType;
 import iit.edu.tms.service.ParticipantService;
+import iit.edu.tms.service.result.PersonalityResult;
 import iit.edu.tms.util.CLIInputHandler;
 import iit.edu.tms.util.LoggerService;
 import iit.edu.tms.util.RegexPatterns;
@@ -32,11 +32,7 @@ public class ParticipantController {
             // Get valid and unique participant ID
             String id = "";
             while (true) {
-                id = CLIInputHandler.getValidatedInput(
-                        "Please enter Participant ID: ",
-                        RegexPatterns.PARTICIPANT_ID,
-                        "Invalid ID format. Please enter in the format PXXX"
-                ).toUpperCase();
+                id = CLIInputHandler.getValidatedInput("Please enter Participant ID: ", RegexPatterns.PARTICIPANT_ID, "Invalid ID format. Please enter in the format PXXX").toUpperCase();
 
                 if (service.isParticipantIdExist(id)) {
                     System.out.println("The ID already exists. Please enter a new Participant ID.");
@@ -44,20 +40,12 @@ public class ParticipantController {
             }
 
             // Get participant name
-            String name = CLIInputHandler.getValidatedInput(
-                    "Please enter Participant Name: ",
-                    RegexPatterns.NAME,
-                    "Name cannot be empty and must only contain letters and spaces."
-            );
+            String name = CLIInputHandler.getValidatedInput("Please enter Participant Name: ", RegexPatterns.NAME, "Name cannot be empty and must only contain letters and spaces.");
 
             // Get valid and unique email
             String email = "";
             while (true) {
-                email = CLIInputHandler.getValidatedInput(
-                        "Please enter Participant Email: ",
-                        RegexPatterns.EMAIL,
-                        "Invalid email format. Please enter a valid email."
-                );
+                email = CLIInputHandler.getValidatedInput("Please enter Participant Email: ", RegexPatterns.EMAIL, "Invalid email format. Please enter a valid email.");
 
                 if (service.isParticipantEmailExist(email)) {
                     System.out.println("The email already exists. Please enter a new Participant Email.");
@@ -72,14 +60,10 @@ public class ParticipantController {
             System.out.println("Please take this quick survey to find your personality.");
 
             // Process survey and calculate personality result
-            PersonalityResult personalityResult =
-                    service.processSurvey(takePersonalitySurvey(SurveyQuestionLoader.loadQuestions()));
+            PersonalityResult personalityResult = service.processSurvey(takePersonalitySurvey(SurveyQuestionLoader.getQuestions()));
 
             // Save the participant data
-            service.saveParticipant(new Participant(
-                    id, name, email, game, skillLevel, role,
-                    personalityResult.score(), personalityResult.type()
-            ));
+            service.saveParticipant(new Participant(id, name, email, game, skillLevel, role, personalityResult.score(), personalityResult.type()));
 
             System.out.println("Participant registered successfully: " + id);
             logger.info("Participant registered successfully: " + id);
@@ -103,11 +87,7 @@ public class ParticipantController {
 
         // Prompt user for each question and collect responses
         for (String question : questions) {
-            int score = Integer.parseInt(CLIInputHandler.getValidatedInput(
-                    question + " (1-5): ",
-                    "^[1-5]$",
-                    "Invalid input. Please enter a number between 1 and 5."
-            ));
+            int score = Integer.parseInt(CLIInputHandler.getValidatedInput(question + " (1-5): ", "^[1-5]$", "Invalid input. Please enter a number between 1 and 5."));
             scores.add(score);
         }
 

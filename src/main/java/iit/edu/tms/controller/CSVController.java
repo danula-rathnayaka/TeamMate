@@ -2,8 +2,8 @@ package iit.edu.tms.controller;
 
 import iit.edu.tms.auth.OrganizerSession;
 import iit.edu.tms.exception.CSVImportException;
-import iit.edu.tms.service.result.CSVImportResult;
 import iit.edu.tms.service.CSVService;
+import iit.edu.tms.service.result.CSVImportResult;
 import iit.edu.tms.util.CLIInputHandler;
 import iit.edu.tms.util.LoggerService;
 
@@ -42,7 +42,7 @@ public class CSVController {
         // Prompt user for the CSV file path and validate input
         String csvPath = CLIInputHandler.getValidatedInput(
                 "Please enter CSV file path to import: ",
-                input -> Files.exists(Path.of(input)) && input.toLowerCase().endsWith(".csv"),
+                input -> !input.contains("\"") && Files.exists(Path.of(input)) && input.toLowerCase().endsWith(".csv"),
                 "Invalid path. Please enter a valid .csv file path."
         );
 

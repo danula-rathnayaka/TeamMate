@@ -2,7 +2,9 @@ package iit.edu.tms.controller;
 
 import iit.edu.tms.auth.OrganizerSession;
 import iit.edu.tms.exception.TeamFormationError;
-import iit.edu.tms.model.*;
+import iit.edu.tms.model.FormationOptions;
+import iit.edu.tms.model.Participant;
+import iit.edu.tms.model.Team;
 import iit.edu.tms.service.TeamService;
 import iit.edu.tms.service.result.TeamFormationResult;
 import iit.edu.tms.service.result.ValidationResult;
@@ -30,11 +32,7 @@ public class TeamController {
 
         OrganizerSession session = new OrganizerSession();
 
-        String pwd = CLIInputHandler.getValidatedInput(
-                "Enter organizer password: ",
-                s -> !s.isBlank(),
-                "Password cannot be empty"
-        );
+        String pwd = CLIInputHandler.getValidatedInput("Enter organizer password: ", s -> !s.isBlank(), "Password cannot be empty");
 
         if (!session.login(pwd)) {
             System.out.println("Invalid password, access denied.");
@@ -44,11 +42,8 @@ public class TeamController {
         System.out.println("Success, access granted.");
 
         // Prompt user to input the team size, ensuring the input is valid (positive integer)
-        Integer teamSizeInput = Integer.parseInt(CLIInputHandler.getValidatedInput(
-                "Please enter the team size (minimum 1): ",
-                "^[1-9]\\d*$",  // Regex to validate positive integer input
-                "Invalid input. Please enter a positive number greater than 0."
-        ));
+        Integer teamSizeInput = Integer.parseInt(CLIInputHandler.getValidatedInput("Please enter the team size (minimum 1): ", "^[1-9]\\d*$",  // Regex to validate positive integer input
+                "Invalid input. Please enter a positive number greater than 0."));
 
         // Call method to handle team formation process
         handleTeamFormation(teamSizeInput, session);
@@ -73,15 +68,18 @@ public class TeamController {
 
             TeamFormationResult teamFormationResult = service.formTeams(teamSize, report, opts, maxSameGamePerTeam, session);
 
-            System.out.println("Team Formation Completed. Optimising Result");
-
             List<Team> teams = service.optimizeTeamSkillBalance(teamFormationResult.teams(), teamSize, maxSameGamePerTeam, 100, 1.5, 4);
 
-            for (Team t : teams) {
-                System.out.println("------------------------------------------------------------");
-                System.out.println(t.toString());
-                for (Participant p : t.getMembers()) {
-                    System.out.printf("  - %-10s | %-10s | %-10s | Skill: %d%n", p.getName(), p.getPersonalityType(), p.getRole(), p.getSkillLevel());
+            String viewTeamsInput = CLIInputHandler.getValidatedInput("\nDo you want view the formed teams? (yes/no): ", "^(?i)(y|n|yes|no)$", "Invalid input. Please type 'y', 'n', 'yes', or 'no'.");
+
+            if (viewTeamsInput.equalsIgnoreCase("y") || viewTeamsInput.equalsIgnoreCase("yes")) {
+                // TODO
+                for (Team t : teams) {
+                    System.out.println("\n---------------------------- FORMED TEAMS --------------------------------\n");
+                    System.out.println(t.toString());
+                    for (Participant p : t.getMembers()) {
+                        System.out.printf("  - %-10s | %-10s | %-10s | Skill: %d%n", p.getName(), p.getPersonalityType(), p.getRole(), p.getSkillLevel());
+                    }
                 }
             }
 
@@ -90,11 +88,7 @@ public class TeamController {
                 for (Participant r : teamFormationResult.remainderList()) System.out.println("  " + r);
             }
 
-            String saveCSVInput = CLIInputHandler.getValidatedInput(
-                    "\nDo you want to save the teams as CSV? (yes/no): ",
-                    "^(?i)(y|n|yes|no)$",
-                    "Invalid input. Please type 'y', 'n', 'yes', or 'no'."
-            );
+            String saveCSVInput = CLIInputHandler.getValidatedInput("\nDo you want to save the teams as CSV? (yes/no): ", "^(?i)(y|n|yes|no)$", "Invalid input. Please type 'y', 'n', 'yes', or 'no'.");
 
             if (saveCSVInput.equalsIgnoreCase("y") || saveCSVInput.equalsIgnoreCase("yes")) {
                 String fileName = String.format("teams_%s_size%d.csv", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")), teamSize);

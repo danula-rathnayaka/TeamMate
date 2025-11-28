@@ -17,6 +17,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Future;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -87,7 +88,7 @@ public class CSVServiceImpl implements CSVService {
             }
 
             // Submit all tasks and wait for completion
-            java.util.List<java.util.concurrent.Future<ParseResult>> futures;
+            List<Future<ParseResult>> futures;
             try {
                 futures = pool.invokeAll(tasks);
             } catch (InterruptedException e) {
@@ -96,7 +97,7 @@ public class CSVServiceImpl implements CSVService {
             }
 
             // Collect results
-            for (java.util.concurrent.Future<ParseResult> fut : futures) {
+            for (Future<ParseResult> fut : futures) {
                 try {
                     ParseResult r = fut.get(); // should not block long because invokeAll finished
                     if (r == null) continue;

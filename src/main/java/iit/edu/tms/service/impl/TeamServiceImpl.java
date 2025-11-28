@@ -31,13 +31,10 @@ public class TeamServiceImpl implements TeamService {
         if (!session.isAuthenticated()) {
             throw new TeamFormationError("Organizer authentication required");
         }
-        if (report.getParticipants().isEmpty())
-            throw new TeamFormationError("No participants found");
+        if (report.getParticipants().isEmpty()) throw new TeamFormationError("No participants found");
         if (teamSize == null || teamSize <= 0) throw new TeamFormationError("Team size must be > 0");
 
-        List<Team> teams = IntStream.range(1, report.getNumTeams() + 1)
-                .mapToObj(i -> new Team("Team-%d".formatted(i)))
-                .toList();
+        List<Team> teams = IntStream.range(1, report.getNumTeams() + 1).mapToObj(i -> new Team("Team-%d".formatted(i))).toList();
 
         Map<PersonalityType, List<Participant>> byPersonality = groupByPersonality(report.getParticipants());
         List<Participant> leaders = new ArrayList<>(byPersonality.getOrDefault(PersonalityType.LEADER, Collections.emptyList()));
@@ -45,11 +42,39 @@ public class TeamServiceImpl implements TeamService {
 
         placeLeaders(leaders, teams, maxSameGamePerTeam, opts.isAllowExtraLeaders());
 
-        Map<String, List<Participant>> tiers = categorizeBySkill(byPersonality.entrySet().stream()
-                .filter(entry -> entry.getKey() != PersonalityType.LEADER)
-                .flatMap(entry -> entry.getValue().stream())
-                .toList());
+        List<Participant> thinkers = new ArrayList<>(byPersonality.getOrDefault(PersonalityType.THINKER, Collections.emptyList()));
+        thinkers.sort(Comparator.comparingInt(Participant::getSkillLevel).reversed());
+
+        int thinkPtr = 0;
+
+        for (Team t : teams) {
+
+            // If already has a thinker (maybe from leaders?) skip
+            if (t.getMembers().stream().anyMatch(m -> m.getPersonalityType() == PersonalityType.THINKER)) {
+                continue;
+            }
+
+            if (thinkPtr < thinkers.size()) {
+                Participant th = thinkers.get(thinkPtr);
+
+                // Check strict game cap
+                if (canAddByGameCap(t, th, maxSameGamePerTeam)) {
+                    t.addMember(th);
+                    thinkPtr++;
+                }
+            }
+        }
+
+        List<Participant> leftoverThinkers = new ArrayList<>();
+        while (thinkPtr < thinkers.size()) {
+            leftoverThinkers.add(thinkers.get(thinkPtr));
+            thinkPtr++;
+        }
+
+        Map<String, List<Participant>> tiers = categorizeBySkill(byPersonality.entrySet().stream().filter(entry -> entry.getKey() != PersonalityType.LEADER).filter(entry -> entry.getKey() != PersonalityType.THINKER).flatMap(entry -> entry.getValue().stream()).toList());
         LinkedList<Participant> fillQueue = interleaveTiers(tiers.get("high"), tiers.get("mid"), tiers.get("low"));
+
+        fillQueue.addAll(leftoverThinkers);
 
         PriorityQueue<Team> heap = new PriorityQueue<>();
         heap.addAll(teams);
@@ -59,30 +84,22 @@ public class TeamServiceImpl implements TeamService {
 
         while (!fillQueue.isEmpty()) {
             Participant p = fillQueue.poll();
-            double globalAvgSkill = report.getParticipants().stream()
-                    .mapToDouble(Participant::getSkillLevel)
-                    .average()
-                    .orElse(0.0);
+            double globalAvgSkill = report.getParticipants().stream().mapToDouble(Participant::getSkillLevel).average().orElse(0.0);
             Team best = findBestTeamParallel(pool, new ArrayList<>(heap), p, teamSize, maxSameGamePerTeam, globalAvgSkill);
             if (best != null) {
                 best.addMember(p);
                 heap.remove(best);
                 heap.offer(best);
-                System.out.println("  Added " + p.getName() + " (" + p.getPersonalityType() + ", skill " + p.getSkillLevel() + ") -> " + best.getId());
             } else {
-                System.out.println("  Added " + p.getName() + " to remainder list (" + p.getPersonalityType() + ", skill " + p.getSkillLevel() + ")");
                 remainderList.add(p);
             }
         }
 
         if (opts.getRemainderPolicy() == RemainderPolicy.AUTO_DISTRIBUTE) {
             for (Participant p : new ArrayList<>(remainderList)) {
-                Team t = teams.stream()
-                        .min(Comparator.comparingInt(Team::getSize))
-                        .orElse(teams.getFirst());
+                Team t = teams.stream().min(Comparator.comparingInt(Team::getSize)).orElse(teams.getFirst());
                 if (t != null && canAddByGameCapRelaxed(t, p, maxSameGamePerTeam, opts.isRelaxGameCap())) {
                     t.addMember(p);
-                    System.out.println("  Auto distributed remainder " + p.getName() + " -> " + t.getId());
                     remainderList.remove(p);
                 }
             }
@@ -108,14 +125,14 @@ public class TeamServiceImpl implements TeamService {
         report.setParticipants(participants);
 
         // Maps to count occurrences of each enum type
-        Map<PersonalityType, Long> prersonalityCount = new EnumMap<>(PersonalityType.class);
+        Map<PersonalityType, Long> personalityCount = new EnumMap<>(PersonalityType.class);
         Map<RoleType, Long> roleCount = new EnumMap<>(RoleType.class);
         Map<GameType, Long> gameCount = new EnumMap<>(GameType.class);
 
         // Count occurrences for each participant
         for (Participant p : participants) {
             // Count personality type
-            prersonalityCount.merge(p.getPersonalityType(), 1L, Long::sum);
+            personalityCount.merge(p.getPersonalityType(), 1L, Long::sum);
 
             // Count role
             roleCount.merge(p.getRole(), 1L, Long::sum);
@@ -126,7 +143,7 @@ public class TeamServiceImpl implements TeamService {
 
         // Ensure all enum values are represented, even if count = 0
         for (PersonalityType pt : PersonalityType.values()) {
-            prersonalityCount.putIfAbsent(pt, 0L);
+            personalityCount.putIfAbsent(pt, 0L);
         }
         for (RoleType rt : RoleType.values()) {
             roleCount.putIfAbsent(rt, 0L);
@@ -136,10 +153,10 @@ public class TeamServiceImpl implements TeamService {
         }
 
         // Store detailed counts in the report
-        report.setLeaders(prersonalityCount.getOrDefault(PersonalityType.LEADER, 0L));
-        report.setThinkers(prersonalityCount.getOrDefault(PersonalityType.THINKER, 0L));
-        report.setBalanced(prersonalityCount.getOrDefault(PersonalityType.BALANCED, 0L));
-        report.setObservers(prersonalityCount.getOrDefault(PersonalityType.OBSERVER, 0L));
+        report.setLeaders(personalityCount.getOrDefault(PersonalityType.LEADER, 0L));
+        report.setThinkers(personalityCount.getOrDefault(PersonalityType.THINKER, 0L));
+        report.setBalanced(personalityCount.getOrDefault(PersonalityType.BALANCED, 0L));
+        report.setObservers(personalityCount.getOrDefault(PersonalityType.OBSERVER, 0L));
 
         // Include role and game distributions
         report.setRoleCounts(roleCount);
@@ -158,11 +175,11 @@ public class TeamServiceImpl implements TeamService {
         List<String> warnings = report.getWarnings();
 
         if (warnings.isEmpty()) {
-            System.out.println("Validation Success. Proceeding with default constraints.");
+            System.out.println("\nValidation Success. Proceeding with default constraints.");
             return opts;
         }
 
-        System.out.println("\nValidation Warnings (detailed):");
+        System.out.println("\n\nValidation Warnings:");
         for (int i = 0; i < warnings.size(); i++) {
             System.out.println("  " + (i + 1) + ". " + warnings.get(i));
         }
@@ -172,23 +189,32 @@ public class TeamServiceImpl implements TeamService {
             System.out.println("[1] Allow some teams to have NO leader");
             System.out.println("[2] Abort and fix data");
             String choice = CLIInputHandler.getValidatedInput("Enter 1/2: ", s -> s.equals("1") || s.equals("2"), "Invalid choice. Enter 1 or 2.");
-            if ("1".equals(choice)) {
-                opts.setAllowTeamsWithoutLeader(true);
-            } else {
+            if ("2".equals(choice)) {
                 opts.setProceed(false);
                 return opts;
             }
+            opts.setAllowTeamsWithoutLeader(true);
         } else if (report.getLeaders() > report.getNumTeams()) {
             System.out.println("\nMore Leaders (" + report.getLeaders() + ") than teams (" + report.getNumTeams() + "). How to handle extra leaders?");
-//            System.out.println("[1] Treat extras as normal participants");
             System.out.println("[1] Allow up to many leaders per team");
-            System.out.println("[2] Abort and update dataset");
+            System.out.println("[3] Abort and update dataset");
             String choice = CLIInputHandler.getValidatedInput("Enter 1/2: ", s -> s.equals("1") || s.equals("2"), "Invalid choice. Enter 1 or 2.");
             if ("2".equals(choice)) {
                 opts.setProceed(false);
                 return opts;
             }
             opts.setAllowExtraLeaders(true);
+        }
+
+        if (report.getThinkers() < report.getNumTeams()) {
+            System.out.println("\nNot enough Thinkers for all teams (" + report.getThinkers() + " < " + report.getNumTeams() + ").");
+            System.out.println("[1] Allow some teams to have NO thinker");
+            System.out.println("[2] Abort and fix data");
+            String choice = CLIInputHandler.getValidatedInput("Enter 1/2: ", s -> s.equals("1") || s.equals("2"), "Invalid choice. Enter 1 or 2.");
+            if (choice.equals("2")) {
+                opts.setProceed(false);
+                return opts;
+            }
         }
 
         Map<RoleType, String> roleShortages = report.roleShortageMessages();
@@ -230,17 +256,11 @@ public class TeamServiceImpl implements TeamService {
             });
         }
 
-        System.out.println("Custom Options:");
-        System.out.println("Allow extra leaders:       " + (opts.isAllowExtraLeaders() ? "Yes" : "No"));
-        System.out.println("Allow teams without leader:" + (opts.isAllowTeamsWithoutLeader() ? "Yes" : "No"));
-        System.out.println("Relax game cap:            " + (opts.isRelaxGameCap() ? "Yes" : "No"));
-        System.out.println("Remainder policy:          " + opts.getRemainderPolicy());
-
         return opts;
     }
 
     public int computeGameCap(ValidationResult report, int teamSize, FormationOptions opts) {
-        int cap = Math.min(2, teamSize); // TODO: Check only 2 min
+        int cap = Math.min(2, teamSize);
         long maxFreq = report.getGameCounts().values().stream().mapToLong(Long::longValue).max().orElse(0L);
         if (opts.isRelaxGameCap()) {
             cap = Math.min(teamSize, Math.max(cap, 3));
@@ -253,15 +273,10 @@ public class TeamServiceImpl implements TeamService {
     }
 
     private Map<PersonalityType, List<Participant>> groupByPersonality(List<Participant> participants) {
-        Map<PersonalityType, List<Participant>> grouped = participants.stream()
-                .collect(Collectors.groupingBy(Participant::getPersonalityType));
+        Map<PersonalityType, List<Participant>> grouped = participants.stream().collect(Collectors.groupingBy(Participant::getPersonalityType));
 
         // Sort each group by skill level (descending)
-        grouped.replaceAll((type, list) ->
-                list.stream()
-                        .sorted(Comparator.comparingInt(Participant::getSkillLevel).reversed())
-                        .toList()
-        );
+        grouped.replaceAll((type, list) -> list.stream().sorted(Comparator.comparingInt(Participant::getSkillLevel).reversed()).toList());
 
         return grouped;
     }
@@ -301,9 +316,7 @@ public class TeamServiceImpl implements TeamService {
         return q;
     }
 
-    private Set<String> placeLeaders(
-            List<Participant> leaders, List<Team> teams, int maxSameGamePerTeam, boolean isAllowExtraLeaders
-    ) {
+    private Set<String> placeLeaders(List<Participant> leaders, List<Team> teams, int maxSameGamePerTeam, boolean isAllowExtraLeaders) {
         int maxLeadersPerTeam = isAllowExtraLeaders ? (int) Math.ceil((double) leaders.size() / teams.size()) : 1;
         Set<String> alreadyPlacedIds = new HashSet<>();
 
@@ -322,10 +335,6 @@ public class TeamServiceImpl implements TeamService {
                 team.addMember(leader);
                 alreadyPlacedIds.add(leader.getId());
                 leadersPlaced++;
-                System.out.println("  Leader " + leader.getName() + " -> " + team.getId());
-            } else {
-                System.out.println("  Could not place leader " + leader.getName() +
-                        " in team " + team.getId() + " due to game cap.");
             }
         }
 
@@ -333,50 +342,30 @@ public class TeamServiceImpl implements TeamService {
         List<Participant> leftovers = leaders.subList(leadersPlaced, numLeaders);
 
         if (leftovers.isEmpty()) {
-            System.out.println("All leaders placed successfully.");
             return alreadyPlacedIds;
         }
 
-        System.out.println("Leftover leaders: " + leftovers.size());
-
         for (Participant leader : leftovers) {
             // Find a team that can still take another leader (under maxLeadersPerTeam)
-            Optional<Team> available = teams.stream()
-                    .filter(t -> t.getLeaderCount() < maxLeadersPerTeam)
-                    .filter(t -> canAddByGameCap(t, leader, maxSameGamePerTeam))
-                    .findFirst();
+            Optional<Team> available = teams.stream().filter(t -> t.getLeaderCount() < maxLeadersPerTeam).filter(t -> canAddByGameCap(t, leader, maxSameGamePerTeam)).findFirst();
 
             if (available.isPresent()) {
                 Team t = available.get();
                 t.addMember(leader);
                 alreadyPlacedIds.add(leader.getId());
-                System.out.println("  Extra leader " + leader.getName() + " -> " + t.getId());
             } else {
-                // If no valid team, try smallest team fallback
-                Team fallback = teams.stream()
-                        .min(Comparator.comparingInt(Team::getSize))
-                        .orElse(teams.getFirst());
+                // If no valid team, try the smallest team fallback
+                Team fallback = teams.stream().min(Comparator.comparingInt(Team::getSize)).orElse(teams.getFirst());
                 if (canAddByGameCap(fallback, leader, maxSameGamePerTeam)) {
                     fallback.addMember(leader);
                     alreadyPlacedIds.add(leader.getId());
-                    System.out.println("  Fallback leader placement " + leader.getName() +
-                            " -> " + fallback.getId());
-                } else {
-                    System.out.println("  Could not place extra leader " + leader.getName() +
-                            " due to game caps.");
                 }
             }
         }
         return alreadyPlacedIds;
     }
 
-    private Team findBestTeamParallel(
-            ExecutorService pool,
-            List<Team> teamsSnapshot,
-            Participant p,
-            int teamSize,
-            int maxSameGamePerTeam,
-            double globalAvgSkill) throws TeamFormationError {
+    private Team findBestTeamParallel(ExecutorService pool, List<Team> teamsSnapshot, Participant p, int teamSize, int maxSameGamePerTeam, double globalAvgSkill) throws TeamFormationError {
 
         List<Callable<TeamScore>> tasks = new ArrayList<>();
         for (Team t : teamsSnapshot) {
@@ -397,31 +386,20 @@ public class TeamServiceImpl implements TeamService {
 
         } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
-            throw new TeamFormationError(
-                    "Thread interrupted while computing best team for participant '" + p.getName() + "'. " +
-                            "Team assignment process aborted.", ie);
+            throw new TeamFormationError("Thread interrupted while computing best team for participant '" + p.getName() + "'. " + "Team assignment process aborted.", ie);
         } catch (ExecutionException ee) {
             Throwable cause = ee.getCause();
-            String causeMsg = (cause != null && cause.getMessage() != null)
-                    ? cause.getMessage()
-                    : "Unknown internal error";
-            throw new TeamFormationError(
-                    "An error occurred while evaluating team scores in parallel for participant '"
-                            + p.getName() + "'. "
-                            + "Possible cause: " + causeMsg, ee);
+            String causeMsg = (cause != null && cause.getMessage() != null) ? cause.getMessage() : "Unknown internal error";
+            throw new TeamFormationError("An error occurred while evaluating team scores in parallel for participant '" + p.getName() + "'. " + "Possible cause: " + causeMsg, ee);
         } catch (Exception e) {
-            throw new TeamFormationError(
-                    "Unexpected error during parallel team scoring for participant '"
-                            + p.getName() + "' across " + teamsSnapshot.size() + " teams.", e);
+            throw new TeamFormationError("Unexpected error during parallel team scoring for participant '" + p.getName() + "' across " + teamsSnapshot.size() + " teams.", e);
         }
     }
 
     private double scoreTeamIfAdd(Team t, Participant p, int teamSize, int maxSameGamePerTeam, double globalAvgSkill) {
         // --- Hard constraints ---
         if (t.getSize() >= teamSize) return Double.NEGATIVE_INFINITY;
-        long sameGameCount = t.getMembers().stream()
-                .filter(m -> m.getGame() == p.getGame())
-                .count();
+        long sameGameCount = t.getMembers().stream().filter(m -> m.getGame() == p.getGame()).count();
         if (sameGameCount >= maxSameGamePerTeam) return Double.NEGATIVE_INFINITY;
 
         // --- Size score ---
@@ -445,9 +423,7 @@ public class TeamServiceImpl implements TeamService {
         if (skillScore > 1) skillScore = 1;    // clamp upper bound
 
         // --- Role diversity score ---
-        Set<String> rolesBefore = t.getMembers().stream()
-                .map(m -> m.getRole().name())
-                .collect(Collectors.toSet());
+        Set<String> rolesBefore = t.getMembers().stream().map(m -> m.getRole().name()).collect(Collectors.toSet());
         int uniqueRolesAfter = new HashSet<>(rolesBefore) {{
             add(p.getRole().name());
         }}.size();
@@ -463,11 +439,8 @@ public class TeamServiceImpl implements TeamService {
 
         // --- Weighted total ---
         // Adjust weights depending on your priorities
-        double score = (0.35 * sizeScore)
-                + (0.40 * skillScore)   // prioritize skill balance
-                + (0.20 * roleScore)
-                + (0.05 * balanceScore)
-                + rand;
+        double score = (0.35 * sizeScore) + (0.40 * skillScore)   // prioritize skill balance
+                + (0.20 * roleScore) + (0.05 * balanceScore) + rand;
 
         return score;
     }
@@ -477,11 +450,7 @@ public class TeamServiceImpl implements TeamService {
         return sameGameCount < (relax ? maxSameGamePerTeam + 1 : maxSameGamePerTeam);
     }
 
-    private void handleRemainderParticipants(
-            List<Participant> remainderList,
-            List<Team> teams,
-            int maxSameGamePerTeam,
-            FormationOptions opts) {
+    private void handleRemainderParticipants(List<Participant> remainderList, List<Team> teams, int maxSameGamePerTeam, FormationOptions opts) {
         System.out.println("\n=== Manual Remainder Assignment ===");
         System.out.println("You chose to review leftover participants one by one.\n");
 
@@ -500,26 +469,17 @@ public class TeamServiceImpl implements TeamService {
             System.out.println("[1] Add to the smallest team");
             System.out.println("[2] Skip (keep unassigned for manual handling)");
 
-            String choice = CLIInputHandler.getValidatedInput(
-                    "Enter choice (1/2): ",
-                    s -> s.equals("1") || s.equals("2"),
-                    "Invalid input. Please enter 1 or 2."
-            );
+            String choice = CLIInputHandler.getValidatedInput("Enter choice (1/2): ", s -> s.equals("1") || s.equals("2"), "Invalid input. Please enter 1 or 2.");
 
             if ("1".equals(choice)) {
-                Team target = teams.stream()
-                        .min(Comparator.comparingInt(Team::getSize))
-                        .orElse(null);
+                Team target = teams.stream().min(Comparator.comparingInt(Team::getSize)).orElse(null);
 
-                if (target != null &&
-                        canAddByGameCapRelaxed(target, p, maxSameGamePerTeam, opts.isRelaxGameCap())) {
+                if (target != null && canAddByGameCapRelaxed(target, p, maxSameGamePerTeam, opts.isRelaxGameCap())) {
                     target.addMember(p);
-                    System.out.println("Successfully added " + p.getName()
-                            + " to " + target.getId());
+                    System.out.println("Successfully added " + p.getName() + " to " + target.getId());
                     it.remove();
                 } else {
-                    System.out.println("Could not assign " + p.getName()
-                            + " due to game cap or team constraints.");
+                    System.out.println("Could not assign " + p.getName() + " due to game cap or team constraints.");
                 }
             } else {
                 System.out.println("Skipped " + p.getName() + " (left unassigned).");
@@ -529,18 +489,11 @@ public class TeamServiceImpl implements TeamService {
         if (remainderList.isEmpty()) {
             System.out.println("\nAll leftover participants have been successfully distributed.");
         } else {
-            System.out.println("\nℹRemaining unassigned participants: " + remainderList.size());
+            System.out.println("\nRemaining unassigned participants: " + remainderList.size());
         }
     }
 
-    public List<Team> optimizeTeamSkillBalance(
-            List<Team> teams,
-            int teamSize,
-            int maxSameGamePerTeam,
-            int maxIter,
-            double targetGap,
-            int K
-    ) {
+    public List<Team> optimizeTeamSkillBalance(List<Team> teams, int teamSize, int maxSameGamePerTeam, int maxIter, double targetGap, int K) {
         if (teams == null || teams.size() < 2) return teams;
         if (K < 1) K = 3;
         final int NO_IMPROVE_LIMIT = 5;
@@ -548,9 +501,6 @@ public class TeamServiceImpl implements TeamService {
         int iter = 0;
         int noImproveCount = 0;
 
-        // Helper to compute gap
-        var computeGap = (Runnable) () -> {
-        };
         while (iter < maxIter) {
             iter++;
 
@@ -569,22 +519,14 @@ public class TeamServiceImpl implements TeamService {
             boolean applied = false;
 
             // --- Greedy candidate pair (non-leaders preferred) ---
-            Participant strongCandidate = strongest.getMembers().stream()
-                    .filter(m -> m.getPersonalityType() != PersonalityType.LEADER)
-                    .min(Comparator.comparingInt(Participant::getSkillLevel))
-                    .orElse(null);
+            Participant strongCandidate = strongest.getMembers().stream().filter(m -> m.getPersonalityType() != PersonalityType.LEADER).min(Comparator.comparingInt(Participant::getSkillLevel)).orElse(null);
 
-            Participant weakCandidate = weakest.getMembers().stream()
-                    .filter(m -> m.getPersonalityType() != PersonalityType.LEADER)
-                    .max(Comparator.comparingInt(Participant::getSkillLevel))
-                    .orElse(null);
+            Participant weakCandidate = weakest.getMembers().stream().filter(m -> m.getPersonalityType() != PersonalityType.LEADER).max(Comparator.comparingInt(Participant::getSkillLevel)).orElse(null);
 
             if (strongCandidate != null && weakCandidate != null) {
                 // simulate swap
-                boolean strongOk = strongest.getMembers().stream().filter(m -> m.getGame() == weakCandidate.getGame()).count()
-                        <= maxSameGamePerTeam;
-                boolean weakOk = weakest.getMembers().stream().filter(m -> m.getGame() == strongCandidate.getGame()).count()
-                        <= maxSameGamePerTeam;
+                boolean strongOk = strongest.getMembers().stream().filter(m -> m.getGame() == weakCandidate.getGame()).count() <= maxSameGamePerTeam;
+                boolean weakOk = weakest.getMembers().stream().filter(m -> m.getGame() == strongCandidate.getGame()).count() <= maxSameGamePerTeam;
 
                 if (strongOk && weakOk) {
                     double newStrongAvg = recalcAvgAfterSwap(strongest, strongCandidate, weakCandidate);
@@ -606,23 +548,17 @@ public class TeamServiceImpl implements TeamService {
             // --- If greedy fails, try bounded exhaustive search within top-K/bottom-K candidates ---
             if (!applied) {
                 // collect candidate lists (prefer non-leaders)
-                List<Participant> strongCandidates = strongest.getMembers().stream()
-                        .sorted(Comparator.comparingInt(Participant::getSkillLevel).reversed()) // highest first (we want high -> move out)
-                        .filter(m -> m.getPersonalityType() != PersonalityType.LEADER)
-                        .limit(K)
-                        .toList();
+                List<Participant> strongCandidates = strongest.getMembers().stream().sorted(Comparator.comparingInt(Participant::getSkillLevel).reversed()) // highest first (we want high -> move out)
+                        .filter(m -> m.getPersonalityType() != PersonalityType.LEADER).limit(K).toList();
 
-                List<Participant> weakCandidates = weakest.getMembers().stream()
-                        .sorted(Comparator.comparingInt(Participant::getSkillLevel)) // lowest first (we want low -> move out)
-                        .filter(m -> m.getPersonalityType() != PersonalityType.LEADER)
-                        .limit(K)
-                        .toList();
+                List<Participant> weakCandidates = weakest.getMembers().stream().sorted(Comparator.comparingInt(Participant::getSkillLevel)) // lowest first (we want low -> move out)
+                        .filter(m -> m.getPersonalityType() != PersonalityType.LEADER).limit(K).toList();
 
                 // fallback: if either empty, include leaders as last resort
-                if (strongCandidates.isEmpty()) strongCandidates = strongest.getMembers().stream()
-                        .sorted(Comparator.comparingInt(Participant::getSkillLevel).reversed()).limit(K).toList();
-                if (weakCandidates.isEmpty()) weakCandidates = weakest.getMembers().stream()
-                        .sorted(Comparator.comparingInt(Participant::getSkillLevel)).limit(K).toList();
+                if (strongCandidates.isEmpty())
+                    strongCandidates = strongest.getMembers().stream().sorted(Comparator.comparingInt(Participant::getSkillLevel).reversed()).limit(K).toList();
+                if (weakCandidates.isEmpty())
+                    weakCandidates = weakest.getMembers().stream().sorted(Comparator.comparingInt(Participant::getSkillLevel)).limit(K).toList();
 
                 double bestImprovement = 0.0;
                 Participant bestFromStrong = null;
@@ -675,12 +611,9 @@ public class TeamServiceImpl implements TeamService {
                     Team t3 = sortedByAvg.get(sortedByAvg.size() - 1);  // strongest
 
                     // pick simple rotation candidates (non-leaders preferred)
-                    Participant a = t3.getMembers().stream().filter(m -> m.getPersonalityType() != PersonalityType.LEADER)
-                            .min(Comparator.comparingInt(Participant::getSkillLevel)).orElse(null);
-                    Participant b = t2.getMembers().stream().filter(m -> m.getPersonalityType() != PersonalityType.LEADER)
-                            .min(Comparator.comparingInt(Participant::getSkillLevel)).orElse(null);
-                    Participant c = t1.getMembers().stream().filter(m -> m.getPersonalityType() != PersonalityType.LEADER)
-                            .max(Comparator.comparingInt(Participant::getSkillLevel)).orElse(null);
+                    Participant a = t3.getMembers().stream().filter(m -> m.getPersonalityType() != PersonalityType.LEADER).min(Comparator.comparingInt(Participant::getSkillLevel)).orElse(null);
+                    Participant b = t2.getMembers().stream().filter(m -> m.getPersonalityType() != PersonalityType.LEADER).min(Comparator.comparingInt(Participant::getSkillLevel)).orElse(null);
+                    Participant c = t1.getMembers().stream().filter(m -> m.getPersonalityType() != PersonalityType.LEADER).max(Comparator.comparingInt(Participant::getSkillLevel)).orElse(null);
 
                     if (a != null && b != null && c != null) {
                         // simulate rotation t3(a)->t2, t2(b)->t1, t1(c)->t3 and ensure game caps OK
@@ -695,8 +628,7 @@ public class TeamServiceImpl implements TeamService {
                             double newMax = Math.max(Math.max(t1New, t2New), t3New);
                             double newMin = Math.min(Math.min(t1New, t2New), t3New);
                             double newGap = newMax - newMin;
-                            if (newGap < (Collections.max(teams, Comparator.comparingDouble(Team::getAvgSkill)).getAvgSkill()
-                                    - Collections.min(teams, Comparator.comparingDouble(Team::getAvgSkill)).getAvgSkill())) {
+                            if (newGap < (Collections.max(teams, Comparator.comparingDouble(Team::getAvgSkill)).getAvgSkill() - Collections.min(teams, Comparator.comparingDouble(Team::getAvgSkill)).getAvgSkill())) {
                                 // execute rotation
                                 t3.removeMember(a);
                                 t2.removeMember(b);
@@ -724,11 +656,7 @@ public class TeamServiceImpl implements TeamService {
         // final diagnostics
         Team finalMaxTeam = Collections.max(teams, Comparator.comparingDouble(Team::getAvgSkill));
         Team finalMinTeam = Collections.min(teams, Comparator.comparingDouble(Team::getAvgSkill));
-        System.out.printf("Optimize finished after %d iterations. final gap=%.3f (max=%s %.3f, min=%s %.3f)%n",
-                iter,
-                finalMaxTeam.getAvgSkill() - finalMinTeam.getAvgSkill(),
-                finalMaxTeam.getId(), finalMaxTeam.getAvgSkill(),
-                finalMinTeam.getId(), finalMinTeam.getAvgSkill());
+        System.out.printf("\nFormed Teams Skill Gap=%.3f (Max Team = %s %.3f, Min Team = %s %.3f)%n", finalMaxTeam.getAvgSkill() - finalMinTeam.getAvgSkill(), finalMaxTeam.getId(), finalMaxTeam.getAvgSkill(), finalMinTeam.getId(), finalMinTeam.getAvgSkill());
 
         return teams;
     }

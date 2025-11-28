@@ -20,7 +20,8 @@ public final class LoggerService {
     private static final String LOG_FILE = LOG_DIR + "/app.log";
     private static volatile boolean initialized = false;
 
-    private LoggerService() {}
+    private LoggerService() {
+    }
 
     public static Logger getLogger(Class<?> clazz) {
         if (!initialized) {
@@ -65,7 +66,8 @@ public final class LoggerService {
                     try {
                         h.flush();
                         h.close();
-                    } catch (Exception ignored) {}
+                    } catch (Exception ignored) {
+                    }
                 }
             }, "logger-shutdown-hook"));
 
@@ -76,15 +78,7 @@ public final class LoggerService {
 
     private static final class NoRotateFileHandler extends StreamHandler {
         NoRotateFileHandler(String path, boolean append) throws IOException {
-            setOutputStream(Files.newOutputStream(Paths.get(path),
-                    append ? new java.nio.file.StandardOpenOption[] {
-                            java.nio.file.StandardOpenOption.CREATE,
-                            java.nio.file.StandardOpenOption.WRITE,
-                            java.nio.file.StandardOpenOption.APPEND
-                    } : new java.nio.file.StandardOpenOption[] {
-                            java.nio.file.StandardOpenOption.CREATE_NEW,
-                            java.nio.file.StandardOpenOption.WRITE
-                    }));
+            setOutputStream(Files.newOutputStream(Paths.get(path), append ? new java.nio.file.StandardOpenOption[]{java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE, java.nio.file.StandardOpenOption.APPEND} : new java.nio.file.StandardOpenOption[]{java.nio.file.StandardOpenOption.CREATE_NEW, java.nio.file.StandardOpenOption.WRITE}));
         }
 
         @Override
@@ -97,7 +91,8 @@ public final class LoggerService {
         public synchronized void close() {
             try {
                 super.close();
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
         }
     }
 
@@ -117,8 +112,7 @@ public final class LoggerService {
                 record.getThrown().printStackTrace(new PrintWriter(sw));
                 throwable = sw.toString();
             }
-            return String.format("[%s] [%s] [%s] %s%n%s",
-                    timestamp, level, loggerName, message, throwable);
+            return String.format("[%s] [%s] [%s] %s%n%s", timestamp, level, loggerName, message, throwable);
         }
     }
 

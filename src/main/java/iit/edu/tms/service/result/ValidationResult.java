@@ -114,44 +114,85 @@ public class ValidationResult {
     // Role shortage messages
     public Map<RoleType, String> roleShortageMessages() {
         Map<RoleType, String> out = new HashMap<>();
-        if (roleCounts == null) return out;
-        for (Map.Entry<RoleType, Long> e : roleCounts.entrySet()) {
+        if (roleCounts == null || roleCounts.isEmpty()) return out;
+
+        int minRolesPerTeam = teamSize <= 5 ? 3 : Math.min(teamSize, roleCounts.size());
+
+        if (roleCounts.size() < minRolesPerTeam) {
+            out.put(null, "Not enough distinct role types to satisfy minimum "
+                    + minRolesPerTeam + " roles per team.");
+            return out;
+        }
+
+        List<Map.Entry<RoleType, Long>> sorted = new ArrayList<>(roleCounts.entrySet());
+        sorted.sort(Map.Entry.comparingByValue());
+
+        for (int i = 0; i < minRolesPerTeam; i++) {
+            Map.Entry<RoleType, Long> e = sorted.get(i);
             long count = e.getValue();
-            if (count < numTeams) {
-                out.put(e.getKey(), "Only " + count + " members for role " + e.getKey() + " (recommended >= " + numTeams + " for 1 per team)");
+
+            if (count < 1) {
+                out.put(e.getKey(),
+                        "Insufficient members in role " + e.getKey() +
+                                " to guarantee " + minRolesPerTeam +
+                                " distinct roles per team.");
             }
         }
+
         return out;
     }
 
-    // Get warnings based on current data
+
     public List<String> getWarnings() {
         List<String> w = new ArrayList<>();
+
+        // 1. Leaders check
         if (leaders < numTeams) w.add("Not enough Leaders: " + leaders + " for " + numTeams + " teams.");
         if (leaders > numTeams) w.add("Too many Leaders: " + leaders + " for " + numTeams + " teams.");
-        if (thinkers < numTeams) w.add("Thinkers fewer than teams (recommended 1-2 per team). count=" + thinkers);
-        if (roleCounts != null && roleCounts.size() < 3)
-            w.add("Very few distinct roles in dataset: " + roleCounts.keySet());
+
+        // 2. Thinkers check
+        if (thinkers < numTeams) w.add("Thinkers fewer than teams: " + thinkers + ".");
+
+        // 3. Balanced participants check
+        long balancedNeeded = Math.max(0, (numTeams) - (leaders + thinkers));
+        if (balanced < balancedNeeded)
+            w.add("Not enough Balanced participants to fill teams. Needed at least " + balancedNeeded + ", available: " + balanced);
+
+        // --- Role Diversity Check ---
+        if (roleCounts != null && !roleCounts.isEmpty()) {
+            // Minimum distinct roles per team
+            int minRolesPerTeam = teamSize <= 5 ? 3 : Math.min(teamSize, roleCounts.size());
+
+            // Check if dataset has enough participants to assign at least minRolesPerTeam per team
+            int totalRequiredRoleSlots = minRolesPerTeam * numTeams;
+
+            if (total < totalRequiredRoleSlots) {
+                w.add("Role distribution may be insufficient: Need at least " + totalRequiredRoleSlots + " participants across " + minRolesPerTeam + " roles per team.");
+            }
+        }
+
+        // 5. Leftover participants after division
         if (leftover != 0) w.add("Leftover participants after exact division: " + leftover);
+
+        // 6. Game/Sport variety
         if (gameCounts != null) {
             long maxFreq = gameCounts.values().stream().mapToLong(Long::longValue).max().orElse(0L);
-            if (maxFreq > total * 0.6)
-                w.add("High concentration: one game has " + maxFreq + " players (>60% of dataset).");
+            int maxPerTeam = 2; // cap per team
+            if (maxFreq > (long) numTeams * maxPerTeam)
+                w.add("High concentration: one game has " + maxFreq + " players (> " + maxPerTeam + " per team).");
         }
-        if (!this.roleShortageMessages().isEmpty()) w.add("Role distribution issues detected");
+
         return w;
     }
 
+
     // Print the details
     public void print() {
-        System.out.println("Total participants: " + this.participants.size());
+        System.out.println("\nTotal participants: " + this.participants.size());
         System.out.println("Calculated number of teams: " + this.numTeams + " (remainder: " + leftover + ")");
 
         System.out.println("Personality Types:");
-        System.out.println("  Leaders=" + leaders +
-                ", Thinkers=" + thinkers +
-                ", Balanced=" + balanced +
-                ", Observers=" + observers);
+        System.out.println("  Leaders=" + leaders + ", Thinkers=" + thinkers + ", Balanced=" + balanced + ", Observers=" + observers);
 
         System.out.println("Roles:");
         System.out.print("  ");
@@ -171,6 +212,5 @@ public class ValidationResult {
             System.out.print(entry.getKey() + "=" + entry.getValue());
             first = false;
         }
-
     }
 }

@@ -2,12 +2,7 @@ package iit.edu.tms.model;
 
 public enum GameType {
     // Enum constants with their display names
-    CHESS("Chess"),
-    FIFA("FIFA"),
-    BASKETBALL("Basketball"),
-    CSGO("CS:GO"),
-    DOTA2("Dota 2"),
-    VALORANT("Valorant");
+    CHESS("Chess"), FIFA("FIFA"), BASKETBALL("Basketball"), CSGO("CS:GO"), DOTA2("Dota 2"), VALORANT("Valorant");
 
     private final String displayName;
 

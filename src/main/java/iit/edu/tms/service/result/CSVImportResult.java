@@ -31,13 +31,14 @@ public record CSVImportResult(
     public String toString() {
         return """
                 Success: %d
-                Duplicate IDs: %d -> %s
-                Duplicate Emails: %d -> %s
-                Errors: %d -> %s
+                Duplicate IDs: %s
+                Duplicate Emails: %s
+                Errors: %s
                 """.formatted(
-                successCount(), duplicateIdCount(), duplicateIds,
-                duplicateEmailCount(), duplicateEmails,
-                errorCount(), errorIds
+                successCount(),
+                duplicateIdCount()==0? "0" : duplicateIdCount() + " -> " + duplicateIds,
+                duplicateEmailCount()==0? "0" : duplicateEmailCount() + " -> " + duplicateEmails,
+                errorCount()==0? "0" : errorCount() + " -> " + errorIds
         );
     }
 }
