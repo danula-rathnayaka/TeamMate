@@ -33,8 +33,7 @@ public record CSVImportResult(
                 Success: %d
                 Duplicate IDs: %s
                 Duplicate Emails: %s
-                Errors: %s
-                """.formatted(
+                Errors: %s """.formatted(
                 successCount(),
                 duplicateIdCount()==0? "0" : duplicateIdCount() + " -> " + duplicateIds,
                 duplicateEmailCount()==0? "0" : duplicateEmailCount() + " -> " + duplicateEmails,

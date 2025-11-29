@@ -1,4 +1,6 @@
-package iit.edu.tms.model;
+package iit.edu.tms.service.result;
+
+import iit.edu.tms.model.RemainderPolicy;
 
 public class FormationOptions {
     private boolean proceed = true;

@@ -2,7 +2,7 @@ package iit.edu.tms.controller;
 
 import iit.edu.tms.auth.OrganizerSession;
 import iit.edu.tms.exception.TeamFormationError;
-import iit.edu.tms.model.FormationOptions;
+import iit.edu.tms.service.result.FormationOptions;
 import iit.edu.tms.model.Participant;
 import iit.edu.tms.model.Team;
 import iit.edu.tms.service.TeamService;
@@ -73,19 +73,14 @@ public class TeamController {
             String viewTeamsInput = CLIInputHandler.getValidatedInput("\nDo you want view the formed teams? (yes/no): ", "^(?i)(y|n|yes|no)$", "Invalid input. Please type 'y', 'n', 'yes', or 'no'.");
 
             if (viewTeamsInput.equalsIgnoreCase("y") || viewTeamsInput.equalsIgnoreCase("yes")) {
-                // TODO
                 for (Team t : teams) {
-                    System.out.println("\n---------------------------- FORMED TEAMS --------------------------------\n");
                     System.out.println(t.toString());
-                    for (Participant p : t.getMembers()) {
-                        System.out.printf("  - %-10s | %-10s | %-10s | Skill: %d%n", p.getName(), p.getPersonalityType(), p.getRole(), p.getSkillLevel());
-                    }
                 }
             }
 
             if (!teamFormationResult.remainderList().isEmpty()) {
                 System.out.println("\nUnassigned participants: " + teamFormationResult.remainderList().size());
-                for (Participant r : teamFormationResult.remainderList()) System.out.println("  " + r);
+                for (Participant r : teamFormationResult.remainderList()) System.out.println(r + "\n");
             }
 
             String saveCSVInput = CLIInputHandler.getValidatedInput("\nDo you want to save the teams as CSV? (yes/no): ", "^(?i)(y|n|yes|no)$", "Invalid input. Please type 'y', 'n', 'yes', or 'no'.");
@@ -93,7 +88,7 @@ public class TeamController {
             if (saveCSVInput.equalsIgnoreCase("y") || saveCSVInput.equalsIgnoreCase("yes")) {
                 String fileName = String.format("teams_%s_size%d.csv", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")), teamSize);
 
-                String path = service.saveTeamsToCSV(teams, fileName);
+                String path = service.saveTeamsToCSV(teams, teamFormationResult.remainderList(), fileName);
                 System.out.println("Teams successfully saved at: '" + path + "'");
             }
 

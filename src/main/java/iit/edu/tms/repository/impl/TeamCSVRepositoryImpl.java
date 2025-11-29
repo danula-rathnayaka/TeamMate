@@ -14,7 +14,7 @@ public class TeamCSVRepositoryImpl implements TeamCSVRepository {
 
     // Saves the list of teams to a CSV file
     @Override
-    public String saveTeams(List<Team> teams, String fileName) throws IOException {
+    public String saveTeams(List<Team> teams, List<Participant> unassigned, String fileName) throws IOException {
         // Ensure there are teams to save
         if (teams == null || teams.isEmpty())
             throw new IllegalArgumentException("Team list is empty. Nothing to save.");
@@ -27,7 +27,7 @@ public class TeamCSVRepositoryImpl implements TeamCSVRepository {
 
         // Write to CSV file
         try (BufferedWriter writer = Files.newBufferedWriter(path)) {
-            writer.write("TeamID,ParticipantID,Name,Email,Role,Game,Personality");
+            writer.write("TeamID,ParticipantID,Name,Email,PreferredGame,SkillLevel,PreferredRole,PersonalityScore,PersonalityType");
             writer.newLine();
 
             // Write each team and its members to the CSV
@@ -39,14 +39,31 @@ public class TeamCSVRepositoryImpl implements TeamCSVRepository {
                             p.getId(),
                             p.getName(),
                             p.getEmail(),
-                            p.getRole(),
                             p.getGame(),
                             p.getSkillLevel(),
+                            p.getRole(),
                             p.getPersonalityScore(),
                             p.getPersonalityType()
                     ));
                     writer.newLine();
                 }
+            }
+
+            // Write each team and its members to the CSV
+            for (Participant p : unassigned) {
+                writer.write(String.format(
+                        "%s,%s,%s,%s,%s,%s,%s,%s,%s",
+                        "Unassigned",
+                        p.getId(),
+                        p.getName(),
+                        p.getEmail(),
+                        p.getGame(),
+                        p.getSkillLevel(),
+                        p.getRole(),
+                        p.getPersonalityScore(),
+                        p.getPersonalityType()
+                ));
+                writer.newLine();
             }
         }
 

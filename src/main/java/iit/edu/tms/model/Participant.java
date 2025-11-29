@@ -120,23 +120,18 @@ public class Participant {
     // Override toString method to provide a formatted string of participant details
     @Override
     public String toString() {
-        String result = "Participant{" +
-                "id='" + id + '\'' +
-                ", name='" + name + '\'' +
-                ", email='" + email + '\'' +
-                ", game=" + game +
-                ", skillLevel=" + skillLevel +
-                ", role=" + role;
+        // Column widths
+        int pidWidth = 8;
+        int nameWidth = 15;
+        int persTypeWidth = 12;
+        int roleWidth = 12;
+        int gameWidth = 12;
+        int skillWidth = 5;
 
-        // Include personality score and type if available
-        if (personalityScore != 0) {
-            result += ", personalityScore=" + personalityScore;
-        }
-        if (personalityType != null) {
-            result += ", personalityType=" + personalityType;
-        }
+        // Total table width calculation
+        int totalWidth = pidWidth + nameWidth + persTypeWidth + roleWidth + gameWidth + skillWidth + 19;
 
-        result += '}';
-        return result;
+        // Top border
+        return "+" + "-".repeat(totalWidth - 2) + "+\n" + String.format("| %-" + pidWidth + "s | %-" + nameWidth + "s | %-" + persTypeWidth + "s | %-" + roleWidth + "s | %-" + gameWidth + "s | %-" + skillWidth + "s |\n", "PID", "Name", "Personality", "Role", "Game", "Skill") + "+" + "-".repeat(totalWidth - 2) + "+\n" + String.format("| %-" + pidWidth + "s | %-" + nameWidth + "s | %-" + persTypeWidth + "s | %-" + roleWidth + "s | %-" + gameWidth + "s | %-" + skillWidth + "d |\n", id, name, personalityType != null ? personalityType.name() : "N/A", role != null ? role.name() : "N/A", game != null ? game.name() : "N/A", skillLevel) + "+" + "-".repeat(totalWidth - 2) + "+";
     }
 }

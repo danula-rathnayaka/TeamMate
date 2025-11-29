@@ -2,7 +2,8 @@ package iit.edu.tms.service;
 
 import iit.edu.tms.auth.OrganizerSession;
 import iit.edu.tms.exception.TeamFormationError;
-import iit.edu.tms.model.FormationOptions;
+import iit.edu.tms.service.result.FormationOptions;
+import iit.edu.tms.model.Participant;
 import iit.edu.tms.model.Team;
 import iit.edu.tms.service.result.TeamFormationResult;
 import iit.edu.tms.service.result.ValidationResult;
@@ -27,5 +28,5 @@ public interface TeamService {
             int K
     );
 
-    String saveTeamsToCSV(List<Team> teams, String s) throws TeamFormationError;
+    String saveTeamsToCSV(List<Team> teams, List<Participant> unassigned, String s) throws TeamFormationError;
 }

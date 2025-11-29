@@ -2,13 +2,14 @@ package iit.edu.tms.model;
 
 public enum PersonalityType {
     // Enum constants representing different personality types
-    LEADER("Leader"), BALANCED("Balanced"), THINKER("Thinker"), OBSERVER("Observer");
-
+    LEADER("Leader", 1), THINKER("Thinker", 2), BALANCED("Balanced", 3), OBSERVER("Observer", 4);
     private final String displayName;
+    private final int priority;
 
     // Constructor to initialize the display name for the enum constant
-    PersonalityType(String displayName) {
+    PersonalityType(String displayName, int priority) {
         this.displayName = displayName;
+        this.priority = priority;
     }
 
     public static PersonalityType classify(double score) {
@@ -30,6 +31,10 @@ public enum PersonalityType {
         }
         // Throw exception if an unknown personality type is provided
         throw new IllegalArgumentException("Unknown personality type: " + name);
+    }
+
+    public int getPriority() {
+        return priority;
     }
 
     // Getter for the display name of the personality type
