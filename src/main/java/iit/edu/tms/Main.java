@@ -5,7 +5,7 @@ import iit.edu.tms.controller.ParticipantController;
 import iit.edu.tms.controller.TeamController;
 import iit.edu.tms.repository.ParticipantRepository;
 import iit.edu.tms.repository.TeamCSVRepository;
-import iit.edu.tms.repository.impl.InMemoryParticipantRepository;
+import iit.edu.tms.repository.impl.CSVParticipantRepository;
 import iit.edu.tms.repository.impl.TeamCSVRepositoryImpl;
 import iit.edu.tms.service.CSVService;
 import iit.edu.tms.service.ParticipantService;
@@ -17,7 +17,7 @@ import iit.edu.tms.util.CLIInputHandler;
 
 public class Main {
     public static void main(String[] args) {
-        ParticipantRepository participantRepository = new InMemoryParticipantRepository();
+        ParticipantRepository participantRepository = new CSVParticipantRepository();
         TeamCSVRepository teamCSVRepository = new TeamCSVRepositoryImpl();
 
         CSVService csvService = new CSVServiceImpl(participantRepository);

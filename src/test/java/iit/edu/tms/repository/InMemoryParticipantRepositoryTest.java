@@ -4,7 +4,7 @@ import iit.edu.tms.model.GameType;
 import iit.edu.tms.model.Participant;
 import iit.edu.tms.model.PersonalityType;
 import iit.edu.tms.model.RoleType;
-import iit.edu.tms.repository.impl.InMemoryParticipantRepository;
+import iit.edu.tms.repository.impl.CSVParticipantRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -13,11 +13,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InMemoryParticipantRepositoryTest {
 
-    private InMemoryParticipantRepository repository;
+    private CSVParticipantRepository repository;
 
     @BeforeEach
     void setUp() {
-        repository = new InMemoryParticipantRepository();
+        repository = new CSVParticipantRepository();
     }
 
     @Test

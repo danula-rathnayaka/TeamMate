@@ -12,6 +12,7 @@ import iit.edu.tms.util.LoggerService;
 import iit.edu.tms.util.RegexPatterns;
 import iit.edu.tms.util.SurveyQuestionLoader;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -62,10 +63,12 @@ public class ParticipantController {
             // Process survey and calculate personality result
             PersonalityResult personalityResult = service.processSurvey(takePersonalitySurvey(SurveyQuestionLoader.getQuestions()));
 
-            // Save the participant data
-            service.saveParticipant(new Participant(id, name, email, game, skillLevel, role, personalityResult.score(), personalityResult.type()));
+            Participant participant = new Participant(id, name, email, game, skillLevel, role, personalityResult.score(), personalityResult.type());
 
-            System.out.println("Participant registered successfully: " + id);
+            // Save the participant data
+            service.saveParticipant(participant);
+
+            System.out.println("Participant registered successfully:\n" + participant);
             logger.info("Participant registered successfully: " + id);
 
         } catch (SurveyLoadingException e) {
@@ -83,7 +86,7 @@ public class ParticipantController {
     private List<Integer> takePersonalitySurvey(List<String> questions) {
         System.out.println("\nPlease rate the following statements from 1 (Strongly Disagree) to 5 (Strongly Agree).");
 
-        List<Integer> scores = new java.util.ArrayList<>();
+        List<Integer> scores = new ArrayList<>();
 
         // Prompt user for each question and collect responses
         for (String question : questions) {

@@ -9,6 +9,8 @@ import iit.edu.tms.service.ParticipantService;
 import iit.edu.tms.util.LoggerService;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -23,26 +25,44 @@ public class ParticipantServiceImpl implements ParticipantService {
 
     @Override
     public PersonalityResult processSurvey(List<Integer> responses) throws InvalidAttributeException {
-        // Check if the survey responses list is null or empty or  outside the expected range
-        if (responses == null || responses.isEmpty()) {
-            throw new InvalidAttributeException("Survey responses cannot be null or empty.");
+
+        // Run entire processing in a background thread
+        CompletableFuture<PersonalityResult> future = CompletableFuture.supplyAsync(() -> {
+
+            // === VALIDATION ===
+            if (responses == null || responses.isEmpty()) {
+                throw new CompletionException(
+                        new InvalidAttributeException("Survey responses cannot be null or empty.")
+                );
+            }
+
+            if (responses.stream().anyMatch(r -> r < 1 || r > 5)) {
+                throw new CompletionException(
+                        new InvalidAttributeException("Responses must be between 1 and 5.")
+                );
+            }
+
+            double total = responses.stream().mapToInt(Integer::intValue).sum();
+            double scaledScore = (total / (responses.size() * 5.0)) * 100.0;
+
+            PersonalityType type = PersonalityType.classify(scaledScore);
+
+            logger.log(Level.INFO, "Processed survey: score=%f, type=%s".formatted(scaledScore, type));
+
+            // Create result
+            return new PersonalityResult((int) Math.round(scaledScore), type);
+        });
+
+        try {
+            // Wait for background thread
+            return future.join();
+        } catch (CompletionException e) {
+            // unwrap your custom exception cleanly
+            if (e.getCause() instanceof InvalidAttributeException iae) {
+                throw iae;
+            }
+            throw e;
         }
-
-        if (responses.stream().anyMatch(r -> r < 1 || r > 5)) {
-            throw new InvalidAttributeException("Responses must be between 1 and 5.");
-        }
-
-        // Calculate the total sum of responses and scaled score as a percentage
-        double total = responses.stream().mapToInt(Integer::intValue).sum();
-        double scaledScore = (total / (responses.size() * 5.0)) * 100.0;
-
-        // Classify the personality type based on the scaled score
-        PersonalityType type = PersonalityType.classify(scaledScore);
-
-        logger.log(Level.INFO, "Processed survey: score=%f, type=%s".formatted(scaledScore, type));
-
-        // Return a PersonalityResult with the rounded score and the determined personality type
-        return new PersonalityResult((int) Math.round(scaledScore), type);
     }
 
     @Override

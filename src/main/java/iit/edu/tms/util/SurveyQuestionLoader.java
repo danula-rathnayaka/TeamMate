@@ -34,10 +34,6 @@ public class SurveyQuestionLoader {
     private SurveyQuestionLoader() {
     }
 
-    /**
-     * Public method accessed by the controller.
-     * Waits only if async loading is not done yet.
-     */
     public static List<String> getQuestions() throws SurveyLoadingException {
         try {
             List<String> result = questionsFuture.get();
