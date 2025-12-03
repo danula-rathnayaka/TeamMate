@@ -1,7 +1,7 @@
 package iit.edu.tms.service.impl;
 
 import iit.edu.tms.auth.OrganizerSession;
-import iit.edu.tms.exception.TeamFormationError;
+import iit.edu.tms.exception.TeamFormationException;
 import iit.edu.tms.model.*;
 import iit.edu.tms.repository.ParticipantRepository;
 import iit.edu.tms.repository.TeamCSVRepository;
@@ -10,6 +10,7 @@ import iit.edu.tms.service.result.FormationOptions;
 import iit.edu.tms.service.result.TeamFormationResult;
 import iit.edu.tms.service.result.TeamScore;
 import iit.edu.tms.service.result.ValidationResult;
+import iit.edu.tms.service.task.BestTeamTask;
 import iit.edu.tms.util.CLIInputHandler;
 
 import java.io.IOException;
@@ -28,12 +29,12 @@ public class TeamServiceImpl implements TeamService {
     }
 
     @Override
-    public TeamFormationResult formTeams(Integer teamSize, ValidationResult report, FormationOptions opts, int maxSameGamePerTeam, OrganizerSession session) throws TeamFormationError {
+    public TeamFormationResult formTeams(Integer teamSize, ValidationResult report, FormationOptions opts, int maxSameGamePerTeam, OrganizerSession session) throws TeamFormationException {
         if (!session.isAuthenticated()) {
-            throw new TeamFormationError("Organizer authentication required");
+            throw new TeamFormationException("Organizer authentication required. Please log in first.");
         }
-        if (report.getParticipants().isEmpty()) throw new TeamFormationError("No participants found");
-        if (teamSize == null || teamSize <= 0) throw new TeamFormationError("Team size must be > 0");
+        if (report.getParticipants().isEmpty()) throw new TeamFormationException("No participants found. Please import or register participants before forming teams.");
+        if (teamSize == null || teamSize <= 0) throw new TeamFormationException("Team size must be greater than 0.");
 
         List<Team> teams = IntStream.range(1, report.getNumTeams() + 1).mapToObj(i -> new Team("Team-%d".formatted(i))).toList();
 
@@ -66,15 +67,6 @@ public class TeamServiceImpl implements TeamService {
         }
 
         if (opts.getRemainderPolicy() == RemainderPolicy.AUTO_DISTRIBUTE) {
-//            for (Participant p : new ArrayList<>(remainderList)) {
-//                Team t = teams.stream().min(Comparator.comparingInt(Team::getSize)).orElse(teams.getFirst());
-//                System.out.println(p);
-//                System.out.println(canAddByGameCapRelaxed(t, p, maxSameGamePerTeam, opts.isRelaxGameCap()));
-//                if (t != null && canAddByGameCapRelaxed(t, p, maxSame3GamePerTeam, opts.isRelaxGameCap())) {
-//                    t.addMember(p);
-//                    remainderList.remove(p);
-//                }
-//            }
             for (Participant p : new ArrayList<>(remainderList)) {
                 // find the team with the smallest size that can accept this participant
                 Team t = teams.stream()
@@ -96,10 +88,10 @@ public class TeamServiceImpl implements TeamService {
     }
 
     @Override
-    public ValidationResult validateDataset(int teamSize) throws TeamFormationError {
+    public ValidationResult validateDataset(int teamSize) throws TeamFormationException {
         ValidationResult report = new ValidationResult();
         List<Participant> participants = participantRepository.getAllParticipants();
-        if (participants.isEmpty()) throw new TeamFormationError("No participants found");
+        if (participants.isEmpty()) throw new TeamFormationException("No participants found. Please import or register participants before forming teams.");
 
         // Store initial records of the report
         report.setTotal(participants.size());
@@ -337,11 +329,11 @@ public class TeamServiceImpl implements TeamService {
         return alreadyPlacedIds;
     }
 
-    private Team findBestTeamParallel(ExecutorService pool, List<Team> teamsSnapshot, Participant p, int teamSize, int maxSameGamePerTeam, double globalAvgSkill) throws TeamFormationError {
+    private Team findBestTeamParallel(ExecutorService pool, List<Team> teamsSnapshot, Participant p, int teamSize, int maxSameGamePerTeam, double globalAvgSkill) throws TeamFormationException {
 
         List<Callable<TeamScore>> tasks = new ArrayList<>();
-        for (Team t : teamsSnapshot) {
-            tasks.add(() -> new TeamScore(t, scoreTeamIfAdd(t, p, teamSize, maxSameGamePerTeam, globalAvgSkill)));
+        for (Team team : teamsSnapshot) {
+            tasks.add(new BestTeamTask(team, p, teamSize, maxSameGamePerTeam, globalAvgSkill));
         }
 
         try {
@@ -358,63 +350,14 @@ public class TeamServiceImpl implements TeamService {
 
         } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
-            throw new TeamFormationError("Thread interrupted while computing best team for participant '" + p.getName() + "'. " + "Team assignment process aborted.", ie);
+            throw new TeamFormationException(String.format("Thread interrupted while computing best team for participant '%s'. Team assignment aborted.", p.getName()), ie);
         } catch (ExecutionException ee) {
             Throwable cause = ee.getCause();
             String causeMsg = (cause != null && cause.getMessage() != null) ? cause.getMessage() : "Unknown internal error";
-            throw new TeamFormationError("An error occurred while evaluating team scores in parallel for participant '" + p.getName() + "'. " + "Possible cause: " + causeMsg, ee);
+            throw new TeamFormationException(String.format("An error occurred while evaluating team scores in parallel for participant '%s'. Possible cause: %s", p.getName(), causeMsg), ee);
         } catch (Exception e) {
-            throw new TeamFormationError("Unexpected error during parallel team scoring for participant '" + p.getName() + "' across " + teamsSnapshot.size() + " teams.", e);
+            throw new TeamFormationException(String.format("Unexpected error during team formation for participant '%s' across %d teams.", p.getName(), teamsSnapshot.size()), e);
         }
-    }
-
-    private double scoreTeamIfAdd(Team t, Participant p, int teamSize, int maxSameGamePerTeam, double globalAvgSkill) {
-        // --- Hard constraints ---
-        if (t.getSize() >= teamSize) return Double.NEGATIVE_INFINITY;
-        long sameGameCount = t.getMembers().stream().filter(m -> m.getGame() == p.getGame()).count();
-        if (sameGameCount >= maxSameGamePerTeam) return Double.NEGATIVE_INFINITY;
-
-        // --- Size score ---
-        // Smaller teams get higher preference (to balance sizes)
-        double sizeScore = (teamSize - t.getSize()) / (double) teamSize;
-
-        // --- Skill balance score ---
-        // Compute what team avg skill would become if this participant joins
-        double newAvgSkill = ((t.getAvgSkill() * t.getSize()) + p.getSkillLevel()) / (t.getSize() + 1);
-
-        // Measure how close the new average is to the global average
-        // If closer, it's a good addition
-        double oldDiff = Math.abs(t.getAvgSkill() - globalAvgSkill);
-        double newDiff = Math.abs(newAvgSkill - globalAvgSkill);
-        double improvement = oldDiff - newDiff;
-
-        // Convert improvement to positive score (higher is better)
-        // If newDiff is smaller (closer to global average), improvement > 0
-        double skillScore = 0.5 + improvement; // baseline 0.5 prevents negatives
-        if (skillScore < 0) skillScore = 0;    // clamp lower bound
-        if (skillScore > 1) skillScore = 1;    // clamp upper bound
-
-        // --- Role diversity score ---
-        Set<String> rolesBefore = t.getMembers().stream().map(m -> m.getRole().name()).collect(Collectors.toSet());
-        int uniqueRolesAfter = new HashSet<>(rolesBefore) {{
-            add(p.getRole().name());
-        }}.size();
-        // The more unique roles, the better (cap at 3)
-        double roleScore = Math.min(1.0, uniqueRolesAfter / 3.0);
-
-        // --- Team balance score (prefer even distribution of members) ---
-        double sizeBalancePenalty = Math.abs((t.getSize() + 1) - (teamSize / 2.0)) / (double) teamSize;
-        double balanceScore = 1.0 - sizeBalancePenalty;
-
-        // --- Random tie-breaker to add slight variety ---
-        double rand = new Random().nextDouble() * 0.05;
-
-        // --- Weighted total ---
-        // Adjust weights depending on your priorities
-        double score = (0.35 * sizeScore) + (0.40 * skillScore)   // prioritize skill balance
-                + (0.20 * roleScore) + (0.05 * balanceScore) + rand;
-
-        return score;
     }
 
     private boolean canAddByGameCapRelaxed(Team t, Participant p, int maxSameGamePerTeam, boolean relax) {
@@ -637,11 +580,11 @@ public class TeamServiceImpl implements TeamService {
     }
 
     @Override
-    public String saveTeamsToCSV(List<Team> teams, List<Participant> unassigned, String filename) throws TeamFormationError {
+    public String saveTeamsToCSV(List<Team> teams, List<Participant> unassigned, String filename) throws TeamFormationException {
         try {
             return teamCSVRepository.saveTeams(teams,unassigned, filename);
         } catch (IOException e) {
-            throw new TeamFormationError("Teams exporting to CSV failed", e);
+            throw new TeamFormationException("Failed to export teams to CSV file.", e);
         }
     }
 
