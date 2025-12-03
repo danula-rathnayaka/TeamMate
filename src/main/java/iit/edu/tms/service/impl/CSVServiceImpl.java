@@ -1,7 +1,6 @@
 package iit.edu.tms.service.impl;
 
 import iit.edu.tms.exception.CSVImportException;
-import iit.edu.tms.exception.CSVReadException;
 import iit.edu.tms.model.Participant;
 import iit.edu.tms.repository.ParticipantRepository;
 import iit.edu.tms.service.CSVService;
@@ -12,6 +11,7 @@ import iit.edu.tms.util.LoggerService;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.nio.charset.MalformedInputException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -35,19 +35,18 @@ public class CSVServiceImpl implements CSVService {
         Path path = Path.of(csvPath);
 
         if (!Files.exists(path)) {
-            throw new CSVImportException("CSV file not found at path: " + csvPath);
+            throw new CSVImportException(String.format("CSV file not found at path: '%s'. Please verify the file path exists.", csvPath));
         }
 
         try {
             if (Files.size(path) == 0) {
-                throw new CSVImportException("CSV file is empty.");
+                throw new CSVImportException("CSV file is empty. Please provide a file with participant data.");
             }
         } catch (IOException e) {
-            throw new CSVImportException("Error accessing the file: " + e.getMessage(), e);
+            throw new CSVImportException(String.format("Error accessing the file: %s", e.getMessage()), e);
         }
 
         // Build initial thread-safe sets seeded with existing repository values.
-        // Using ConcurrentHashMap.newKeySet() allows concurrent add/check operations.
         Set<String> participantIds = java.util.concurrent.ConcurrentHashMap.newKeySet();
         Set<String> participantEmails = java.util.concurrent.ConcurrentHashMap.newKeySet();
         participantIds.addAll(repository.getAllParticipantIds());
@@ -68,11 +67,11 @@ public class CSVServiceImpl implements CSVService {
         try (BufferedReader reader = Files.newBufferedReader(path)) {
             String firstLine = reader.readLine();
             if (firstLine == null || firstLine.trim().isEmpty()) {
-                throw new CSVImportException("CSV file is empty.");
+                throw new CSVImportException("CSV file is empty. Please provide a file with participant data.");
             }
 
             if (firstLine.toLowerCase().contains("email") && !reader.ready()) {
-                throw new CSVImportException("No data found in the CSV file after the header.");
+                throw new CSVImportException("No participant data found in CSV file after the header row.");
             }
 
             // Build tasks while reading lines. We number lines starting from 2 (if header present).
@@ -83,8 +82,7 @@ public class CSVServiceImpl implements CSVService {
                 final String currentLine = line;
                 final int currentLineNumber = lineNumber;
                 // Create a ParticipantParseTask and add to the tasks list
-                tasks.add(new ParticipantParseTask(currentLine, currentLineNumber,
-                        participantIds, participantEmails, logger));
+                tasks.add(new ParticipantParseTask(currentLine, currentLineNumber, participantIds, participantEmails, logger));
             }
 
             // Submit all tasks and wait for completion
@@ -93,7 +91,7 @@ public class CSVServiceImpl implements CSVService {
                 futures = pool.invokeAll(tasks);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new CSVImportException("Import interrupted while parsing CSV.", e);
+                throw new CSVImportException("CSV import was interrupted. Please try again.", e);
             }
 
             // Collect results
@@ -116,7 +114,7 @@ public class CSVServiceImpl implements CSVService {
                     }
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    throw new CSVImportException("Interrupted while collecting parse results.", e);
+                    throw new CSVImportException("CSV parsing was interrupted while collecting results.", e);
                 } catch (Exception e) {
                     // unexpected: log and record as error
                     logger.log(Level.SEVERE, "Failed to get parse result", e);
@@ -129,10 +127,10 @@ public class CSVServiceImpl implements CSVService {
                 repository.saveAllParticipants(successParticipants);
             }
 
-        } catch (java.nio.charset.MalformedInputException e) {
-            throw new CSVImportException("CSV file contains invalid characters or is not encoded in UTF-8. Please check the encoding of the file and re-save it in UTF-8 format.", e);
+        } catch (MalformedInputException e) {
+            throw new CSVImportException("CSV file contains invalid characters or is not encoded in UTF-8. Please check the file encoding and re-save it in UTF-8 format.", e);
         } catch (IOException e) {
-            throw new CSVReadException("Failed to read CSV file: " + e.getMessage(), e);
+            throw new CSVImportException(String.format("Failed to read CSV file: %s", e.getMessage()), e);
         } finally {
             // Shutdown thread pool
             pool.shutdown();

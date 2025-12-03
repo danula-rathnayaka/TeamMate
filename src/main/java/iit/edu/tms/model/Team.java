@@ -24,7 +24,7 @@ public class Team implements Comparable<Team> {
     }
 
     public List<Participant> getMembers() {
-        return members;
+        return Collections.unmodifiableList(members);
     }
 
     public int getSize() {
@@ -98,38 +98,40 @@ public class Team implements Comparable<Team> {
         StringBuilder sb = new StringBuilder();
 
         // Fixed column widths
-        int pidW = 8;
-        int nameW = 15;
-        int persW = 12;
-        int roleW = 12;
-        int gameW = 12;
-        int skillW = 5;
+        int pidWidth = 8;
+        int nameWidth = 15;
+        int persWidth = 12;
+        int roleWidth = 12;
+        int gameWidth = 12;
+        int skillWidth = 5;
 
         // Total width for border
-        int totalWidth = pidW + nameW + persW + roleW + gameW + skillW + 19; // 6 pipes + spaces
+        int totalWidth = pidWidth + nameWidth + persWidth + roleWidth + gameWidth + skillWidth + 19; // 6 pipes + spaces
 
         String border = "+" + "-".repeat(totalWidth - 2) + "+";
 
         // Header
-        String header = String.format("| TEAM: %-10s%63s |", id,String.format("Team Size = %d | Avg Skill: %.2f", members.size(), avgSkill));
+        String teamInfo = String.format("Team Size = %d | Avg Skill: %.2f", members.size(), avgSkill);
+        String header = String.format("| TEAM: %-10s%63s |", id, teamInfo);
 
         sb.append(border).append("\n");
         sb.append(header).append("\n");
         sb.append(border).append("\n");
 
         // Column headers
-        sb.append(String.format("| %-" + pidW + "s | %-" + nameW + "s | %-" + persW + "s | %-" + roleW + "s | %-" + gameW + "s | %-" + skillW + "s |\n", "PID", "Name", "Personality", "Role", "Game", "Skill"));
+        sb.append(String.format("| %-" + pidWidth + "s | %-" + nameWidth + "s | %-" + persWidth + "s | %-" + roleWidth + "s | %-" + gameWidth + "s | %-" + skillWidth + "s |\n", "PID", "Name", "Personality", "Role", "Game", "Skill"));
         sb.append(border).append("\n");
 
-        members.sort((p1, p2) -> {
+        List<Participant> sortedMembers = new ArrayList<>(members);
+        sortedMembers.sort((p1, p2) -> {
             int o1 = p1.getPersonalityType() != null ? p1.getPersonalityType().getPriority() : Integer.MAX_VALUE;
             int o2 = p2.getPersonalityType() != null ? p2.getPersonalityType().getPriority() : Integer.MAX_VALUE;
             return Integer.compare(o1, o2);
         });
 
         // Participant rows
-        for (Participant p : members) {
-            sb.append(String.format("| %-" + pidW + "s | %-" + nameW + "s | %-" + persW + "s | %-" + roleW + "s | %-" + gameW + "s | %-" + skillW + "d |\n", p.getId(), p.getName(), p.getPersonalityType() != null ? p.getPersonalityType().name() : "N/A", p.getRole().name(), p.getGame() != null ? p.getGame().name() : "N/A", p.getSkillLevel()));
+        for (Participant p : sortedMembers) {
+            sb.append(String.format("| %-" + pidWidth + "s | %-" + nameWidth + "s | %-" + persWidth + "s | %-" + roleWidth + "s | %-" + gameWidth + "s | %-" + skillWidth + "d |\n", p.getId(), p.getName(), p.getPersonalityType() != null ? p.getPersonalityType().name() : "N/A", p.getRole().name(), p.getGame() != null ? p.getGame().name() : "N/A", p.getSkillLevel()));
         }
 
         sb.append(border).append("\n");

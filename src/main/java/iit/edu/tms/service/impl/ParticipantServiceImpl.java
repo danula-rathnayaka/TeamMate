@@ -38,7 +38,7 @@ public class ParticipantServiceImpl implements ParticipantService {
 
             if (responses.stream().anyMatch(r -> r < 1 || r > 5)) {
                 throw new CompletionException(
-                        new InvalidAttributeException("Responses must be between 1 and 5.")
+                        new InvalidAttributeException("All survey responses must be between 1 and 5.")
                 );
             }
 
@@ -47,7 +47,7 @@ public class ParticipantServiceImpl implements ParticipantService {
 
             PersonalityType type = PersonalityType.classify(scaledScore);
 
-            logger.log(Level.INFO, "Processed survey: score=%f, type=%s".formatted(scaledScore, type));
+            logger.log(Level.INFO, String.format("Processed survey: score=%.2f, type=%s", scaledScore, type));
 
             // Create result
             return new PersonalityResult((int) Math.round(scaledScore), type);
@@ -57,7 +57,6 @@ public class ParticipantServiceImpl implements ParticipantService {
             // Wait for background thread
             return future.join();
         } catch (CompletionException e) {
-            // unwrap your custom exception cleanly
             if (e.getCause() instanceof InvalidAttributeException iae) {
                 throw iae;
             }

@@ -7,6 +7,17 @@ public class CLIInputHandler {
     // Shared scanner instance for all input operations
     private static final Scanner scanner = new Scanner(System.in);
 
+    // Static block to register shutdown hook for cleanup
+    static {
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            try {
+                scanner.close();
+            } catch (Exception e) {
+                System.out.println("Error when closing scanner: " + e.getMessage());
+            }
+        }, "scanner-cleanup-hook"));
+    }
+
     // Private constructor to prevent instantiation (utility class)
     private CLIInputHandler() {
     }
@@ -68,7 +79,8 @@ public class CLIInputHandler {
             try {
                 int num = Integer.parseInt(scanner.nextLine().trim());
                 if (num >= min && num <= max) return num;  // valid range
-            } finally {
+                System.out.println("Please enter a valid number between " + min + " and " + max);
+            } catch (NumberFormatException e) {
                 System.out.println("Please enter a valid number between " + min + " and " + max);
             }
         }

@@ -1,5 +1,6 @@
 package iit.edu.tms.repository.impl;
 
+import iit.edu.tms.exception.RepositoryException;
 import iit.edu.tms.model.GameType;
 import iit.edu.tms.model.Participant;
 import iit.edu.tms.model.PersonalityType;
@@ -15,9 +16,10 @@ import java.nio.file.Paths;
 import java.util.*;
 
 public class CSVParticipantRepository implements ParticipantRepository {
-
     private static final String HEADER = "ID,Name,Email,PreferredGame,SkillLevel,PreferredRole,PersonalityScore,PersonalityType";
     private final Path csvPath;
+    private List<Participant> cachedParticipants;
+    private boolean cacheValid = false;
 
     public CSVParticipantRepository() {
         this.csvPath = Paths.get("database/participants.csv");
@@ -39,7 +41,7 @@ public class CSVParticipantRepository implements ParticipantRepository {
                 Files.writeString(csvPath, HEADER + System.lineSeparator());
             }
         } catch (IOException e) {
-            throw new RuntimeException("Could not initialize CSV file", e);
+            throw new RepositoryException(String.format("Failed to initialize data repository: %s", e.getMessage()), e);
         }
     }
 
@@ -51,7 +53,11 @@ public class CSVParticipantRepository implements ParticipantRepository {
         return String.join(",", p.getId(), p.getName(), p.getEmail(), p.getGame().name(), String.valueOf(p.getSkillLevel()), p.getRole().name(), String.valueOf(p.getPersonalityScore()), p.getPersonalityType().name());
     }
 
-    private List<Participant> readAll() {
+    private synchronized List<Participant> readAll() {
+        if (cacheValid && cachedParticipants != null) {
+            return new ArrayList<>(cachedParticipants);
+        }
+
         List<Participant> list = new ArrayList<>();
 
         try (BufferedReader br = Files.newBufferedReader(csvPath)) {
@@ -62,13 +68,15 @@ public class CSVParticipantRepository implements ParticipantRepository {
                 if (f.length == 8) list.add(parseLine(f));
             }
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new RepositoryException(String.format("Failed to read data from repository: %s", e.getMessage()), e);
         }
 
+        cachedParticipants = new ArrayList<>(list);
+        cacheValid = true;
         return list;
     }
 
-    private void writeAll(List<Participant> participants) {
+    private synchronized void writeAll(List<Participant> participants) {
         try (BufferedWriter bw = Files.newBufferedWriter(csvPath)) {
             bw.write(HEADER);
             bw.newLine();
@@ -77,8 +85,12 @@ public class CSVParticipantRepository implements ParticipantRepository {
                 bw.newLine();
             }
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new RepositoryException(String.format("Failed to write data to repository: %s", e.getMessage()), e);
         }
+        
+        // Update cache after write
+        cachedParticipants = new ArrayList<>(participants);
+        cacheValid = true;
     }
 
     @Override

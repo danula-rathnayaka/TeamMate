@@ -1,7 +1,7 @@
 package iit.edu.tms.controller;
 
+import iit.edu.tms.exception.ConfigurationException;
 import iit.edu.tms.exception.InvalidAttributeException;
-import iit.edu.tms.exception.SurveyLoadingException;
 import iit.edu.tms.model.GameType;
 import iit.edu.tms.model.Participant;
 import iit.edu.tms.model.RoleType;
@@ -71,15 +71,20 @@ public class ParticipantController {
             System.out.println("Participant registered successfully:\n" + participant);
             logger.info("Participant registered successfully: " + id);
 
-        } catch (SurveyLoadingException e) {
+        } catch (ConfigurationException e) {
             // Handles errors related to survey questions loading
+            System.out.println("Configuration error: " + e.getMessage());
+            System.out.println("Please ensure survey_questions.yaml is properly configured.");
             logger.log(Level.SEVERE, "Error loading survey questions: " + e.getMessage(), e);
         } catch (InvalidAttributeException e) {
             // Even though unlikely here, this ensures the app won't crash if data breaks validation logic
+            System.out.println("Validation error: " + e.getMessage());
             logger.log(Level.SEVERE, "Unexpected Invalid Attribute: " + e.getMessage(), e);
         } catch (Exception e) {
             // Catch-all for any unexpected runtime errors and prevents the program from crashing in worst-case scenario
-            logger.log(Level.SEVERE, "An unexpected error occurred. Please try again.", e);
+            System.out.println("\nAn unexpected error occurred. Please try again.");
+            System.out.println("If the problem persists, please contact system support.");
+            logger.log(Level.SEVERE, "An unexpected error occurred during participant registering.", e);
         }
     }
 

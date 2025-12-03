@@ -1,6 +1,6 @@
 package iit.edu.tms.util;
 
-import iit.edu.tms.exception.SurveyLoadingException;
+import iit.edu.tms.exception.ConfigurationException;
 import org.yaml.snakeyaml.Yaml;
 
 import java.io.InputStream;
@@ -23,7 +23,7 @@ public class SurveyQuestionLoader {
         questionsFuture = CompletableFuture.supplyAsync(() -> {
             try {
                 return loadQuestionsSync();
-            } catch (SurveyLoadingException e) {
+            } catch (ConfigurationException e) {
                 logger.log(Level.SEVERE, "Failed to load survey questions asynchronously", e);
                 return List.of();  // fallback empty list
             }
@@ -34,19 +34,19 @@ public class SurveyQuestionLoader {
     private SurveyQuestionLoader() {
     }
 
-    public static List<String> getQuestions() throws SurveyLoadingException {
+    public static List<String> getQuestions() throws ConfigurationException {
         try {
             List<String> result = questionsFuture.get();
             if (result.isEmpty()) {
-                throw new SurveyLoadingException("Survey questions could not be loaded.");
+                throw new ConfigurationException("Survey questions could not be loaded from configuration.");
             }
             return result;
         } catch (Exception e) {
-            throw new SurveyLoadingException("Failed to retrieve survey questions.", e);
+            throw new ConfigurationException("Failed to retrieve survey questions.", e);
         }
     }
 
-    private static List<String> loadQuestionsSync() throws SurveyLoadingException {
+    private static List<String> loadQuestionsSync() throws ConfigurationException {
         List<String> questions = new ArrayList<>();
 
         try (InputStream inputStream = SurveyQuestionLoader.class
@@ -54,20 +54,20 @@ public class SurveyQuestionLoader {
                 .getResourceAsStream("survey_questions.yaml")) {
 
             if (inputStream == null) {
-                throw new SurveyLoadingException("Survey YAML file not found!");
+                throw new ConfigurationException("Survey configuration file 'survey_questions.yaml' not found. Please ensure the file exists.");
             }
 
             Yaml yaml = new Yaml();
             Map<String, Object> data = yaml.load(inputStream);
 
             if (data == null || data.isEmpty()) {
-                throw new SurveyLoadingException("Empty or invalid YAML content.");
+                throw new ConfigurationException("Empty or invalid YAML content in survey configuration.");
             }
 
             Object listObj = data.get("personalitySurvey");
 
             if (!(listObj instanceof List<?> list)) {
-                throw new SurveyLoadingException("Invalid YAML structure: personalitySurvey must be a list.");
+                throw new ConfigurationException("Invalid YAML structure: personalitySurvey must be a list of questions.");
             }
 
             for (Object obj : list) {
@@ -77,16 +77,16 @@ public class SurveyQuestionLoader {
             }
 
             if (questions.isEmpty()) {
-                throw new SurveyLoadingException("No valid survey questions found.");
+                throw new ConfigurationException("No valid survey questions found in configuration.");
             }
 
             logger.info("Loaded " + questions.size() + " survey questions asynchronously.");
             return questions;
 
-        } catch (SurveyLoadingException e) {
+        } catch (ConfigurationException e) {
             throw e;
         } catch (Exception e) {
-            throw new SurveyLoadingException("Unexpected error while loading survey questions.", e);
+            throw new ConfigurationException("Unexpected error while loading survey questions.", e);
         }
     }
 }

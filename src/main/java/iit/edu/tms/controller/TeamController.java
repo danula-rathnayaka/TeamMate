@@ -1,11 +1,12 @@
 package iit.edu.tms.controller;
 
 import iit.edu.tms.auth.OrganizerSession;
-import iit.edu.tms.exception.TeamFormationError;
-import iit.edu.tms.service.result.FormationOptions;
+import iit.edu.tms.exception.ConfigurationException;
+import iit.edu.tms.exception.TeamFormationException;
 import iit.edu.tms.model.Participant;
 import iit.edu.tms.model.Team;
 import iit.edu.tms.service.TeamService;
+import iit.edu.tms.service.result.FormationOptions;
 import iit.edu.tms.service.result.TeamFormationResult;
 import iit.edu.tms.service.result.ValidationResult;
 import iit.edu.tms.util.CLIInputHandler;
@@ -30,11 +31,19 @@ public class TeamController {
     public void formTeams() {
         System.out.println("=== Participant Team Formation ===");
 
-        OrganizerSession session = new OrganizerSession();
+        OrganizerSession session = null;
+        try {
+            session = new OrganizerSession();
+        } catch (ConfigurationException e) {
+            System.out.println("Authentication configuration error: " + e.getMessage());
+            System.out.println("Please ensure config.yaml is properly configured.");
+            logger.log(Level.SEVERE, "Authentication configuration error: ", e);
+            return;
+        }
 
         String pwd = CLIInputHandler.getValidatedInput("Enter organizer password: ", s -> !s.isBlank(), "Password cannot be empty");
 
-        if (!session.login(pwd)) {
+        if (session.login(pwd)) {
             System.out.println("Invalid password, access denied.");
             return;
         }
@@ -92,13 +101,16 @@ public class TeamController {
                 System.out.println("Teams successfully saved at: '" + path + "'");
             }
 
-        } catch (TeamFormationError e) {
+        } catch (TeamFormationException e) {
             // If Team Formation fails, handle the exception
-            System.out.println("\nTeam formation failed: " + e.getMessage());
+            System.out.println("\nError: " + e.getMessage());
+            System.out.println("\nPlease verify your participant data and try again.");
             logger.info("Team formation failed: " + e.getMessage());
         } catch (Exception e) {
             // Catch-all for any unexpected runtime errors and prevents the program from crashing in worst-case scenario
-            logger.log(Level.SEVERE, "An unexpected error occurred. Please try again.", e);
+            System.out.println("\nAn unexpected error occurred. Please try again.");
+            System.out.println("If the problem persists, please contact system support.");
+            logger.log(Level.SEVERE, "An unexpected error occurred during team formation", e);
         }
     }
 }

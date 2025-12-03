@@ -37,7 +37,7 @@ public class Participant {
         if (id != null && id.matches(RegexPatterns.PARTICIPANT_ID)) {
             this.id = id;
         } else {
-            throw new InvalidAttributeException("ID must be in the format PXXX where X is a digit.");
+            throw new InvalidAttributeException("Participant ID must be in format PXXX where X is a digit.");
         }
     }
 
@@ -48,10 +48,10 @@ public class Participant {
     public void setName(String name) {
         // Validate name (cannot be empty and must not contain numbers)
         if (name == null || name.trim().isEmpty()) {
-            throw new InvalidAttributeException("Name cannot be empty.");
+            throw new InvalidAttributeException("Participant name cannot be empty.");
         }
         if (!name.matches(RegexPatterns.NAME)) {
-            throw new InvalidAttributeException("Name cannot contain numbers.");
+            throw new InvalidAttributeException("Participant name cannot contain numbers or special characters.");
         }
         this.name = name.trim();
     }
@@ -117,21 +117,20 @@ public class Participant {
         this.personalityType = personalityType;
     }
 
-    // Override toString method to provide a formatted string of participant details
     @Override
     public String toString() {
         // Column widths
         int pidWidth = 8;
         int nameWidth = 15;
-        int persTypeWidth = 12;
+        int persWidth = 12;
         int roleWidth = 12;
         int gameWidth = 12;
         int skillWidth = 5;
 
         // Total table width calculation
-        int totalWidth = pidWidth + nameWidth + persTypeWidth + roleWidth + gameWidth + skillWidth + 19;
+        int totalWidth = pidWidth + nameWidth + persWidth + roleWidth + gameWidth + skillWidth + 19;
 
         // Top border
-        return "+" + "-".repeat(totalWidth - 2) + "+\n" + String.format("| %-" + pidWidth + "s | %-" + nameWidth + "s | %-" + persTypeWidth + "s | %-" + roleWidth + "s | %-" + gameWidth + "s | %-" + skillWidth + "s |\n", "PID", "Name", "Personality", "Role", "Game", "Skill") + "+" + "-".repeat(totalWidth - 2) + "+\n" + String.format("| %-" + pidWidth + "s | %-" + nameWidth + "s | %-" + persTypeWidth + "s | %-" + roleWidth + "s | %-" + gameWidth + "s | %-" + skillWidth + "d |\n", id, name, personalityType != null ? personalityType.name() : "N/A", role != null ? role.name() : "N/A", game != null ? game.name() : "N/A", skillLevel) + "+" + "-".repeat(totalWidth - 2) + "+";
+        return "+" + "-".repeat(totalWidth - 2) + "+\n" + String.format("| %-" + pidWidth + "s | %-" + nameWidth + "s | %-" + persWidth + "s | %-" + roleWidth + "s | %-" + gameWidth + "s | %-" + skillWidth + "s |\n", "PID", "Name", "Personality", "Role", "Game", "Skill") + "+" + "-".repeat(totalWidth - 2) + "+\n" + String.format("| %-" + pidWidth + "s | %-" + nameWidth + "s | %-" + persWidth + "s | %-" + roleWidth + "s | %-" + gameWidth + "s | %-" + skillWidth + "d |\n", id, name, personalityType != null ? personalityType.name() : "N/A", role != null ? role.name() : "N/A", game != null ? game.name() : "N/A", skillLevel) + "+" + "-".repeat(totalWidth - 2) + "+";
     }
 }

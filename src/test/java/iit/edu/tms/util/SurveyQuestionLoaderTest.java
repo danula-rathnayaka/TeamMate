@@ -1,6 +1,6 @@
 package iit.edu.tms.util;
 
-import iit.edu.tms.exception.SurveyLoadingException;
+import iit.edu.tms.exception.YamlLoadException;
 import org.junit.jupiter.api.*;
 
 import java.lang.reflect.Field;
@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class SurveyQuestionLoaderTest {
 
     @Test
-    void testLoadQuestions_Success() throws SurveyLoadingException {
+    void testLoadQuestions_Success() throws YamlLoadException {
         List<String> questions = SurveyQuestionLoader.getQuestions();
 
         assertNotNull(questions, "Questions list should not be null");
@@ -20,7 +20,7 @@ class SurveyQuestionLoaderTest {
     }
 
     @Test
-    void testLoadQuestions_CachedResult() throws SurveyLoadingException {
+    void testLoadQuestions_CachedResult() throws YamlLoadException {
         List<String> q1 = SurveyQuestionLoader.getQuestions();
         List<String> q2 = SurveyQuestionLoader.getQuestions();
 
@@ -47,7 +47,7 @@ class SurveyQuestionLoaderTest {
     }
 
     @Test
-    void testLoadedQuestionContent() throws SurveyLoadingException {
+    void testLoadedQuestionContent() throws YamlLoadException {
         List<String> questions = SurveyQuestionLoader.getQuestions();
 
         assertFalse(questions.isEmpty(), "Questions must not be empty");

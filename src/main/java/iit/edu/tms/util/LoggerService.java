@@ -49,15 +49,9 @@ public final class LoggerService {
             fileHandler.setLevel(Level.ALL);
             fileHandler.setFormatter(new FileFormatter());
 
-            // Console handler - print only SEVERE to console (user-facing)
-            ConsoleHandler consoleHandler = new ConsoleHandler();
-            consoleHandler.setLevel(Level.SEVERE);
-            consoleHandler.setFormatter(new ConsoleFormatter());
-
             // Attach handlers to root logger so all loggers inherit them
             root.setUseParentHandlers(false);
             root.addHandler(fileHandler);
-            root.addHandler(consoleHandler);
             root.setLevel(Level.ALL);
 
             // Ensure flush/close at shutdown
@@ -66,7 +60,8 @@ public final class LoggerService {
                     try {
                         h.flush();
                         h.close();
-                    } catch (Exception ignored) {
+                    } catch (Exception e) {
+                        System.err.println("Error closing handler during shutdown: " + e.getMessage());
                     }
                 }
             }, "logger-shutdown-hook"));
@@ -91,7 +86,8 @@ public final class LoggerService {
         public synchronized void close() {
             try {
                 super.close();
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                System.err.println("Error closing file handler: " + e.getMessage());
             }
         }
     }
@@ -113,13 +109,6 @@ public final class LoggerService {
                 throwable = sw.toString();
             }
             return String.format("[%s] [%s] [%s] %s%n%s", timestamp, level, loggerName, message, throwable);
-        }
-    }
-
-    private static final class ConsoleFormatter extends Formatter {
-        @Override
-        public String format(LogRecord record) {
-            return record.getLevel().getName() + ": " + formatMessage(record) + System.lineSeparator();
         }
     }
 }
