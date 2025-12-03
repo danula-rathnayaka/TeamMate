@@ -1,7 +1,6 @@
 package iit.edu.tms.util;
 
 import iit.edu.tms.exception.CSVImportException;
-import iit.edu.tms.model.GameType;
 import iit.edu.tms.model.Participant;
 import iit.edu.tms.model.PersonalityType;
 import iit.edu.tms.model.RoleType;
@@ -52,18 +51,14 @@ public class CSVParticipantParser {
             throw new CSVImportException(String.format("Line %d: Invalid numeric values. Skill level and personality score must be valid integers.", lineNumber));
         }
 
-        // Parse game and role types using enums
-        GameType game;
+        // Parse role types using enums
         RoleType role;
 
-        try {
-            game = GameType.fromString(gameStr);
-        } catch (IllegalArgumentException e) {
-            String allowedValues = Arrays.stream(GameType.values())
-                    .map(GameType::getDisplayName)
-                    .collect(Collectors.joining(", "));
-            throw new CSVImportException(String.format("Line %d: Invalid game type. Allowed values: %s", lineNumber, allowedValues));
+        // Game is now a string, so we just validate it's not empty
+        if (gameStr.isEmpty()) {
+             throw new CSVImportException(String.format("Line %d: Game cannot be empty.", lineNumber));
         }
+        gameStr = gameStr.toUpperCase();
 
         try {
             role = RoleType.fromString(roleStr);
@@ -96,7 +91,7 @@ public class CSVParticipantParser {
         }
 
         // Return a new Participant object
-        return new Participant(id, name, email, game, skill, role, score, personalityType);
+        return new Participant(id, name, email, gameStr, skill, role, score, personalityType);
     }
 
     // Helper method to strip extra spaces or quotes from the CSV column value

@@ -2,7 +2,6 @@ package iit.edu.tms.controller;
 
 import iit.edu.tms.exception.ConfigurationException;
 import iit.edu.tms.exception.InvalidAttributeException;
-import iit.edu.tms.model.GameType;
 import iit.edu.tms.model.Participant;
 import iit.edu.tms.model.RoleType;
 import iit.edu.tms.service.ParticipantService;
@@ -54,7 +53,7 @@ public class ParticipantController {
             }
 
             // Select game type, skill level, and role
-            GameType game = CLIInputHandler.selectEnumType(GameType.class);
+            String game = CLIInputHandler.getValidatedInput("Please enter Preferred Game: ", ".+", "Game name cannot be empty.").toUpperCase();
             int skillLevel = CLIInputHandler.promptInt("Please enter Skill Level (1-10): ", 1, 10);
             RoleType role = CLIInputHandler.selectEnumType(RoleType.class);
 
@@ -68,7 +67,7 @@ public class ParticipantController {
             // Save the participant data
             service.saveParticipant(participant);
 
-            System.out.println("Participant registered successfully:\n" + participant);
+            System.out.println("\nParticipant registered successfully:\n" + participant);
             logger.info("Participant registered successfully: " + id);
 
         } catch (ConfigurationException e) {

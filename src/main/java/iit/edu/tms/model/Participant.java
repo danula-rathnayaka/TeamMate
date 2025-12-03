@@ -8,14 +8,14 @@ public class Participant {
     private String id;
     private String name;
     private String email;
-    private GameType game;
+    private String game;
     private int skillLevel;
     private RoleType role;
     private int personalityScore;
     private PersonalityType personalityType;
 
     // Constructor to initialize participant's attributes
-    public Participant(String id, String name, String email, GameType game, int skillLevel, RoleType role, int personalityScore, PersonalityType personalityType) {
+    public Participant(String id, String name, String email, String game, int skillLevel, RoleType role, int personalityScore, PersonalityType personalityType) {
         this.id = id;
         this.name = name;
         this.email = email;
@@ -69,11 +69,11 @@ public class Participant {
         }
     }
 
-    public GameType getGame() {
+    public String getGame() {
         return game;
     }
 
-    public void setGame(GameType game) {
+    public void setGame(String game) {
         this.game = game;
     }
 
@@ -131,6 +131,6 @@ public class Participant {
         int totalWidth = pidWidth + nameWidth + persWidth + roleWidth + gameWidth + skillWidth + 19;
 
         // Top border
-        return "+" + "-".repeat(totalWidth - 2) + "+\n" + String.format("| %-" + pidWidth + "s | %-" + nameWidth + "s | %-" + persWidth + "s | %-" + roleWidth + "s | %-" + gameWidth + "s | %-" + skillWidth + "s |\n", "PID", "Name", "Personality", "Role", "Game", "Skill") + "+" + "-".repeat(totalWidth - 2) + "+\n" + String.format("| %-" + pidWidth + "s | %-" + nameWidth + "s | %-" + persWidth + "s | %-" + roleWidth + "s | %-" + gameWidth + "s | %-" + skillWidth + "d |\n", id, name, personalityType != null ? personalityType.name() : "N/A", role != null ? role.name() : "N/A", game != null ? game.name() : "N/A", skillLevel) + "+" + "-".repeat(totalWidth - 2) + "+";
+        return "+" + "-".repeat(totalWidth - 2) + "+\n" + String.format("| %-" + pidWidth + "s | %-" + nameWidth + "s | %-" + persWidth + "s | %-" + roleWidth + "s | %-" + gameWidth + "s | %-" + skillWidth + "s |\n", "PID", "Name", "Personality", "Role", "Game", "Skill") + "+" + "-".repeat(totalWidth - 2) + "+\n" + String.format("| %-" + pidWidth + "s | %-" + nameWidth + "s | %-" + persWidth + "s | %-" + roleWidth + "s | %-" + gameWidth + "s | %-" + skillWidth + "d |\n", id, name, personalityType != null ? personalityType.name() : "N/A", role != null ? role.name() : "N/A", game != null ? game : "N/A", skillLevel) + "+" + "-".repeat(totalWidth - 2) + "+";
     }
 }

@@ -18,7 +18,6 @@ public class BestTeamTask implements Callable<TeamScoreResult> {
     private final Double globalAvgSkill;
 
     public BestTeamTask(Team team, Participant participant, Integer teamSize, Integer maxSameGamePerTeam, Double globalAvgSkill) {
-
         this.team = team;
         this.participant = participant;
         this.teamSize = teamSize;
@@ -30,7 +29,7 @@ public class BestTeamTask implements Callable<TeamScoreResult> {
     public TeamScoreResult call() throws Exception {
         // --- Hard constraints ---
         if (this.team.getSize() >= teamSize) return new TeamScoreResult(team, Double.NEGATIVE_INFINITY);
-        long sameGameCount = team.getMembers().stream().filter(m -> m.getGame() == participant.getGame()).count();
+        long sameGameCount = team.getMembers().stream().filter(m -> m.getGame().equals(participant.getGame())).count();
         if (sameGameCount >= maxSameGamePerTeam) return new TeamScoreResult(team, Double.NEGATIVE_INFINITY);
 
         // Smaller teams get higher preference (to balance sizes)

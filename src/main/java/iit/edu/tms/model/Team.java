@@ -6,7 +6,7 @@ public class Team implements Comparable<Team> {
     private final String id;
     private final List<Participant> members;
     private final Map<String, Integer> roleCount;
-    private final Map<GameType, Integer> gameCount;
+    private final Map<String, Integer> gameCount;
     private double avgSkill;
     private int leaderCount;
 
@@ -14,7 +14,7 @@ public class Team implements Comparable<Team> {
         this.id = id;
         this.members = new ArrayList<>();
         this.roleCount = new HashMap<>();
-        this.gameCount = new EnumMap<>(GameType.class);
+        this.gameCount = new HashMap<>();
         this.avgSkill = 0.0;
         this.leaderCount = 0;
     }
@@ -43,7 +43,7 @@ public class Team implements Comparable<Team> {
         return Collections.unmodifiableMap(roleCount);
     }
 
-    public Set<GameType> getGames() {
+    public Set<String> getGames() {
         return Collections.unmodifiableSet(gameCount.keySet());
     }
 
@@ -131,7 +131,7 @@ public class Team implements Comparable<Team> {
 
         // Participant rows
         for (Participant p : sortedMembers) {
-            sb.append(String.format("| %-" + pidWidth + "s | %-" + nameWidth + "s | %-" + persWidth + "s | %-" + roleWidth + "s | %-" + gameWidth + "s | %-" + skillWidth + "d |\n", p.getId(), p.getName(), p.getPersonalityType() != null ? p.getPersonalityType().name() : "N/A", p.getRole().name(), p.getGame() != null ? p.getGame().name() : "N/A", p.getSkillLevel()));
+            sb.append(String.format("| %-" + pidWidth + "s | %-" + nameWidth + "s | %-" + persWidth + "s | %-" + roleWidth + "s | %-" + gameWidth + "s | %-" + skillWidth + "d |\n", p.getId(), p.getName(), p.getPersonalityType() != null ? p.getPersonalityType().name() : "N/A", p.getRole().name(), p.getGame() != null ? p.getGame() : "N/A", p.getSkillLevel()));
         }
 
         sb.append(border).append("\n");

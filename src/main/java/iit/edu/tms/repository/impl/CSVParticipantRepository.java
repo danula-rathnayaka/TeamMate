@@ -1,7 +1,6 @@
 package iit.edu.tms.repository.impl;
 
 import iit.edu.tms.exception.RepositoryException;
-import iit.edu.tms.model.GameType;
 import iit.edu.tms.model.Participant;
 import iit.edu.tms.model.PersonalityType;
 import iit.edu.tms.model.RoleType;
@@ -46,11 +45,11 @@ public class CSVParticipantRepository implements ParticipantRepository {
     }
 
     private Participant parseLine(String[] fields) {
-        return new Participant(fields[0], fields[1], fields[2], GameType.valueOf(fields[3]), Integer.parseInt(fields[4]), RoleType.valueOf(fields[5]), Integer.parseInt(fields[6]), PersonalityType.valueOf(fields[7]));
+        return new Participant(fields[0], fields[1], fields[2], fields[3], Integer.parseInt(fields[4]), RoleType.valueOf(fields[5]), Integer.parseInt(fields[6]), PersonalityType.valueOf(fields[7]));
     }
 
     private String participantToCsv(Participant p) {
-        return String.join(",", p.getId(), p.getName(), p.getEmail(), p.getGame().name(), String.valueOf(p.getSkillLevel()), p.getRole().name(), String.valueOf(p.getPersonalityScore()), p.getPersonalityType().name());
+        return String.join(",", p.getId(), p.getName(), p.getEmail(), p.getGame(), String.valueOf(p.getSkillLevel()), p.getRole().name(), String.valueOf(p.getPersonalityScore()), p.getPersonalityType().name());
     }
 
     private synchronized List<Participant> readAll() {

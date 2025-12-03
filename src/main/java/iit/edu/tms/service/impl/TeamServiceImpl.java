@@ -57,7 +57,7 @@ public class TeamServiceImpl implements TeamService {
         // Maps to count occurrences of each enum type
         Map<PersonalityType, Long> personalityCount = new EnumMap<>(PersonalityType.class);
         Map<RoleType, Long> roleCount = new EnumMap<>(RoleType.class);
-        Map<GameType, Long> gameCount = new EnumMap<>(GameType.class);
+        Map<String, Long> gameCount = new HashMap<>();
 
         // Count occurrences for each participant
         for (Participant p : participants) {
@@ -78,9 +78,8 @@ public class TeamServiceImpl implements TeamService {
         for (RoleType rt : RoleType.values()) {
             roleCount.putIfAbsent(rt, 0L);
         }
-        for (GameType gt : GameType.values()) {
-            gameCount.putIfAbsent(gt, 0L);
-        }
+        // GameType is no longer an enum, so we can't iterate over values. 
+        // We only report games present in the dataset.
 
         // Store detailed counts in the report
         report.setLeaders(personalityCount.getOrDefault(PersonalityType.LEADER, 0L));
@@ -281,7 +280,7 @@ public class TeamServiceImpl implements TeamService {
     }
 
     private boolean canAddByGameCap(Team t, Participant p, int maxSameGamePerTeam) {
-        long sameGameCount = t.getMembers().stream().filter(m -> m.getGame() == p.getGame()).count();
+        long sameGameCount = t.getMembers().stream().filter(m -> m.getGame().equals(p.getGame())).count();
         return sameGameCount < maxSameGamePerTeam;
     }
 
@@ -377,7 +376,7 @@ public class TeamServiceImpl implements TeamService {
     }
 
     private boolean canAddByGameCapRelaxed(Team t, Participant p, int maxSameGamePerTeam, boolean relax) {
-        long sameGameCount = t.getMembers().stream().filter(m -> m.getGame() == p.getGame()).count();
+        long sameGameCount = t.getMembers().stream().filter(m -> m.getGame().equals(p.getGame())).count();
         return sameGameCount < (relax ? (maxSameGamePerTeam + (t.getSize() * 0.6)) : maxSameGamePerTeam);
     }
 
@@ -456,8 +455,8 @@ public class TeamServiceImpl implements TeamService {
 
             if (strongCandidate != null && weakCandidate != null) {
                 // simulate swap
-                boolean strongOk = strongest.getMembers().stream().filter(m -> m.getGame() == weakCandidate.getGame()).count() <= maxSameGamePerTeam;
-                boolean weakOk = weakest.getMembers().stream().filter(m -> m.getGame() == strongCandidate.getGame()).count() <= maxSameGamePerTeam;
+                boolean strongOk = strongest.getMembers().stream().filter(m -> m.getGame().equals(weakCandidate.getGame())).count() <= maxSameGamePerTeam;
+                boolean weakOk = weakest.getMembers().stream().filter(m -> m.getGame().equals(strongCandidate.getGame())).count() <= maxSameGamePerTeam;
 
                 if (strongOk && weakOk) {
                     double newStrongAvg = recalcAvgAfterSwap(strongest, strongCandidate, weakCandidate);
@@ -502,8 +501,8 @@ public class TeamServiceImpl implements TeamService {
                         if (sCand.getId().equals(wCand.getId())) continue;
 
                         // quick hard constraints
-                        long strongSameGame = strongest.getMembers().stream().filter(m -> m.getGame() == wCand.getGame()).count();
-                        long weakSameGame = weakest.getMembers().stream().filter(m -> m.getGame() == sCand.getGame()).count();
+                        long strongSameGame = strongest.getMembers().stream().filter(m -> m.getGame().equals(wCand.getGame())).count();
+                        long weakSameGame = weakest.getMembers().stream().filter(m -> m.getGame().equals(sCand.getGame())).count();
                         if (strongSameGame > maxSameGamePerTeam || weakSameGame > maxSameGamePerTeam) continue;
 
                         double newStrongAvg = recalcAvgAfterSwap(strongest, sCand, wCand);
@@ -548,9 +547,9 @@ public class TeamServiceImpl implements TeamService {
 
                     if (a != null && b != null && c != null) {
                         // simulate rotation t3(a)->t2, t2(b)->t1, t1(c)->t3 and ensure game caps OK
-                        boolean ok1 = t2.getMembers().stream().filter(m -> m.getGame() == a.getGame()).count() <= maxSameGamePerTeam;
-                        boolean ok2 = t1.getMembers().stream().filter(m -> m.getGame() == b.getGame()).count() <= maxSameGamePerTeam;
-                        boolean ok3 = t3.getMembers().stream().filter(m -> m.getGame() == c.getGame()).count() <= maxSameGamePerTeam;
+                        boolean ok1 = t2.getMembers().stream().filter(m -> m.getGame().equals(a.getGame())).count() <= maxSameGamePerTeam;
+                        boolean ok2 = t1.getMembers().stream().filter(m -> m.getGame().equals(b.getGame())).count() <= maxSameGamePerTeam;
+                        boolean ok3 = t3.getMembers().stream().filter(m -> m.getGame().equals(c.getGame())).count() <= maxSameGamePerTeam;
                         if (ok1 && ok2 && ok3) {
                             // compute new extremes roughly (cheap check using recalcAvgAfterSwap)
                             double t3New = recalcAvgAfterSwap(t3, a, c);

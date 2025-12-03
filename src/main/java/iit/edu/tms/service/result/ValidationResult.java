@@ -1,6 +1,5 @@
 package iit.edu.tms.service.result;
 
-import iit.edu.tms.model.GameType;
 import iit.edu.tms.model.Participant;
 import iit.edu.tms.model.RoleType;
 
@@ -18,7 +17,7 @@ public class ValidationResult {
     private long balanced;
     private long observers;
     private Map<RoleType, Long> roleCounts;
-    private Map<GameType, Long> gameCounts;
+    private Map<String, Long> gameCounts;
     private int leftover;
     private List<Participant> participants;
 
@@ -87,11 +86,11 @@ public class ValidationResult {
         this.roleCounts = roleCounts;
     }
 
-    public Map<GameType, Long> getGameCounts() {
+    public Map<String, Long> getGameCounts() {
         return gameCounts;
     }
 
-    public void setGameCounts(Map<GameType, Long> gameCounts) {
+    public void setGameCounts(Map<String, Long> gameCounts) {
         this.gameCounts = gameCounts;
     }
 
@@ -207,7 +206,7 @@ public class ValidationResult {
         System.out.println("Games:");
         System.out.print("  ");
         first = true;
-        for (Map.Entry<GameType, Long> entry : gameCounts.entrySet()) {
+        for (Map.Entry<String, Long> entry : gameCounts.entrySet()) {
             if (!first) System.out.print(", ");
             System.out.print(entry.getKey() + "=" + entry.getValue());
             first = false;
