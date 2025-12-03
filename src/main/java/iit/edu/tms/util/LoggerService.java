@@ -10,11 +10,6 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.logging.*;
 
-/**
- * Central logger utility.
- * Single file (no rotation), SEVERE -> console, all levels -> file.
- * Ensures handlers are flushed on JVM shutdown.
- */
 public final class LoggerService {
     private static final String LOG_DIR = "logs";
     private static final String LOG_FILE = LOG_DIR + "/app.log";

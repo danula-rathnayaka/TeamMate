@@ -17,7 +17,7 @@ class InMemoryParticipantRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        repository = new CSVParticipantRepository();
+        repository = new CSVParticipantRepository("database/participants.csv");
     }
 
     @Test

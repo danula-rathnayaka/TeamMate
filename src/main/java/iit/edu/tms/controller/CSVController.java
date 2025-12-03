@@ -35,7 +35,7 @@ public class CSVController {
 
         String pwd = CLIInputHandler.getValidatedInput("Enter organizer password: ", s -> !s.isBlank(), "Password cannot be empty");
 
-        if (session.login(pwd)) {
+        if (!session.login(pwd)) {
             System.out.println("Invalid password, access denied.");
             return;
         }

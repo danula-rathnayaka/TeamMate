@@ -2,10 +2,9 @@ package iit.edu.tms.service.result;
 
 import iit.edu.tms.model.RemainderPolicy;
 
-public class FormationOptions {
+public class FormationOptionsResult {
     private boolean proceed = true;
     private boolean allowExtraLeaders = false;
-    private boolean allowTeamsWithoutLeader = true;
     private boolean relaxGameCap = false;
     private RemainderPolicy remainderPolicy = RemainderPolicy.AUTO_DISTRIBUTE;
 
@@ -25,14 +24,6 @@ public class FormationOptions {
 
     public void setAllowExtraLeaders(boolean allowExtraLeaders) {
         this.allowExtraLeaders = allowExtraLeaders;
-    }
-
-    public boolean isAllowTeamsWithoutLeader() {
-        return allowTeamsWithoutLeader;
-    }
-
-    public void setAllowTeamsWithoutLeader(boolean allowTeamsWithoutLeader) {
-        this.allowTeamsWithoutLeader = allowTeamsWithoutLeader;
     }
 
     public boolean isRelaxGameCap() {

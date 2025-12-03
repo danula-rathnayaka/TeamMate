@@ -17,7 +17,7 @@ import iit.edu.tms.util.CLIInputHandler;
 
 public class Main {
     public static void main(String[] args) {
-        ParticipantRepository participantRepository = new CSVParticipantRepository();
+        ParticipantRepository participantRepository = new CSVParticipantRepository("database/participants.csv");
         TeamCSVRepository teamCSVRepository = new TeamCSVRepositoryImpl();
 
         CSVService csvService = new CSVServiceImpl(participantRepository);

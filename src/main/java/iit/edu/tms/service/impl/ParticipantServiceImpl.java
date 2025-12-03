@@ -2,10 +2,10 @@ package iit.edu.tms.service.impl;
 
 import iit.edu.tms.exception.InvalidAttributeException;
 import iit.edu.tms.model.Participant;
-import iit.edu.tms.service.result.PersonalityResult;
 import iit.edu.tms.model.PersonalityType;
 import iit.edu.tms.repository.ParticipantRepository;
 import iit.edu.tms.service.ParticipantService;
+import iit.edu.tms.service.result.PersonalityResult;
 import iit.edu.tms.util.LoggerService;
 
 import java.util.List;
@@ -31,15 +31,11 @@ public class ParticipantServiceImpl implements ParticipantService {
 
             // === VALIDATION ===
             if (responses == null || responses.isEmpty()) {
-                throw new CompletionException(
-                        new InvalidAttributeException("Survey responses cannot be null or empty.")
-                );
+                throw new CompletionException(new InvalidAttributeException("Survey responses cannot be null or empty."));
             }
 
             if (responses.stream().anyMatch(r -> r < 1 || r > 5)) {
-                throw new CompletionException(
-                        new InvalidAttributeException("All survey responses must be between 1 and 5.")
-                );
+                throw new CompletionException(new InvalidAttributeException("All survey responses must be between 1 and 5."));
             }
 
             double total = responses.stream().mapToInt(Integer::intValue).sum();

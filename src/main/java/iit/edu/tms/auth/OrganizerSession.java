@@ -48,8 +48,11 @@ public class OrganizerSession {
     }
 
     public boolean login(String password) {
+        if (password == null) {
+            return false;
+        }
         authenticated = adminPassword.equals(password);
-        return !authenticated;
+        return authenticated;
     }
 
     public boolean isAuthenticated() {

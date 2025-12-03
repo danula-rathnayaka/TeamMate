@@ -13,21 +13,6 @@ public enum RemainderPolicy {
         this.displayName = displayName;
     }
 
-    // Static method to get enum constant from string value
-    public static RemainderPolicy fromString(String name) {
-        for (RemainderPolicy policy : values()) {
-            if (policy.displayName.equalsIgnoreCase(name.trim())) {
-                return policy;
-            }
-        }
-        throw new IllegalArgumentException("Unknown remainder policy: " + name);
-    }
-
-    // Getter for displayName
-    public String getDisplayName() {
-        return displayName;
-    }
-
     // Override toString to return the display name
     @Override
     public String toString() {

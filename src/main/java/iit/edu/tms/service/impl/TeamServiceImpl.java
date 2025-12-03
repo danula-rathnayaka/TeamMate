@@ -6,9 +6,9 @@ import iit.edu.tms.model.*;
 import iit.edu.tms.repository.ParticipantRepository;
 import iit.edu.tms.repository.TeamCSVRepository;
 import iit.edu.tms.service.TeamService;
-import iit.edu.tms.service.result.FormationOptions;
+import iit.edu.tms.service.result.FormationOptionsResult;
 import iit.edu.tms.service.result.TeamFormationResult;
-import iit.edu.tms.service.result.TeamScore;
+import iit.edu.tms.service.result.TeamScoreResult;
 import iit.edu.tms.service.result.ValidationResult;
 import iit.edu.tms.service.task.BestTeamTask;
 import iit.edu.tms.util.CLIInputHandler;
@@ -29,69 +29,24 @@ public class TeamServiceImpl implements TeamService {
     }
 
     @Override
-    public TeamFormationResult formTeams(Integer teamSize, ValidationResult report, FormationOptions opts, int maxSameGamePerTeam, OrganizerSession session) throws TeamFormationException {
+    public TeamFormationResult formTeams(ValidationResult report, FormationOptionsResult opts, OrganizerSession session) throws TeamFormationException {
         if (!session.isAuthenticated()) {
             throw new TeamFormationException("Organizer authentication required. Please log in first.");
         }
-        if (report.getParticipants().isEmpty()) throw new TeamFormationException("No participants found. Please import or register participants before forming teams.");
-        if (teamSize == null || teamSize <= 0) throw new TeamFormationException("Team size must be greater than 0.");
 
-        List<Team> teams = IntStream.range(1, report.getNumTeams() + 1).mapToObj(i -> new Team("Team-%d".formatted(i))).toList();
+        int maxSameGamePerTeam = this.computeGameCap(report, report.getTeamSize(), opts);
 
-        Map<PersonalityType, List<Participant>> byPersonality = groupByPersonality(report.getParticipants());
-        List<Participant> leaders = new ArrayList<>(byPersonality.getOrDefault(PersonalityType.LEADER, Collections.emptyList()));
-        leaders.sort(Comparator.comparingInt(Participant::getSkillLevel).reversed());
+        TeamFormationResult initialTeamFormationResult = this.formInitialTeams(report.getTeamSize(), report, opts, maxSameGamePerTeam);
 
-        placeLeaders(leaders, teams, maxSameGamePerTeam, opts.isAllowExtraLeaders());
-
-        Map<String, List<Participant>> tiers = categorizeBySkill(byPersonality.entrySet().stream().filter(entry -> entry.getKey() != PersonalityType.LEADER).flatMap(entry -> entry.getValue().stream()).toList());
-        LinkedList<Participant> fillQueue = interleaveTiers(tiers.get("high"), tiers.get("mid"), tiers.get("low"));
-
-        PriorityQueue<Team> heap = new PriorityQueue<>();
-        heap.addAll(teams);
-
-        ExecutorService pool = Executors.newFixedThreadPool(Math.max(2, Runtime.getRuntime().availableProcessors() / 2));
-        List<Participant> remainderList = new ArrayList<>();
-
-        while (!fillQueue.isEmpty()) {
-            Participant p = fillQueue.poll();
-            double globalAvgSkill = report.getParticipants().stream().mapToDouble(Participant::getSkillLevel).average().orElse(0.0);
-            Team best = findBestTeamParallel(pool, new ArrayList<>(heap), p, teamSize, maxSameGamePerTeam, globalAvgSkill);
-            if (best != null) {
-                best.addMember(p);
-                heap.remove(best);
-                heap.offer(best);
-            } else {
-                remainderList.add(p);
-            }
-        }
-
-        if (opts.getRemainderPolicy() == RemainderPolicy.AUTO_DISTRIBUTE) {
-            for (Participant p : new ArrayList<>(remainderList)) {
-                // find the team with the smallest size that can accept this participant
-                Team t = teams.stream()
-                        .filter(team -> canAddByGameCapRelaxed(team, p, maxSameGamePerTeam, opts.isRelaxGameCap()))
-                        .min(Comparator.comparingInt(Team::getSize))
-                        .orElse(null);
-                if (t != null) {
-                    t.addMember(p);
-                    remainderList.remove(p);
-                }
-            }
-        } else if (opts.getRemainderPolicy() == RemainderPolicy.PROMPT_PER_ITEM) {
-            handleRemainderParticipants(remainderList, teams, maxSameGamePerTeam, opts);
-        }
-
-        pool.shutdownNow();
-
-        return new TeamFormationResult(teams, remainderList);
+        return new TeamFormationResult(this.optimizeTeamSkillBalance(initialTeamFormationResult.teams(), maxSameGamePerTeam, 100, 1.5, 4), initialTeamFormationResult.remainderList());
     }
 
     @Override
     public ValidationResult validateDataset(int teamSize) throws TeamFormationException {
         ValidationResult report = new ValidationResult();
         List<Participant> participants = participantRepository.getAllParticipants();
-        if (participants.isEmpty()) throw new TeamFormationException("No participants found. Please import or register participants before forming teams.");
+        if (participants.isEmpty())
+            throw new TeamFormationException("No participants found. Please import or register participants before forming teams.");
 
         // Store initial records of the report
         report.setTotal(participants.size());
@@ -145,8 +100,8 @@ public class TeamServiceImpl implements TeamService {
     }
 
     @Override
-    public FormationOptions askUserForFormationOptions(ValidationResult report) {
-        FormationOptions opts = new FormationOptions();
+    public FormationOptionsResult askUserForFormationOptions(ValidationResult report) {
+        FormationOptionsResult opts = new FormationOptionsResult();
         List<String> warnings = report.getWarnings();
 
         if (warnings.isEmpty()) {
@@ -168,7 +123,6 @@ public class TeamServiceImpl implements TeamService {
                 opts.setProceed(false);
                 return opts;
             }
-            opts.setAllowTeamsWithoutLeader(true);
         } else if (report.getLeaders() > report.getNumTeams()) {
             System.out.println("\nMore Leaders (" + report.getLeaders() + ") than teams (" + report.getNumTeams() + "). How to handle extra leaders?");
             System.out.println("[1] Allow up to many leaders per team");
@@ -223,7 +177,69 @@ public class TeamServiceImpl implements TeamService {
         return opts;
     }
 
-    public int computeGameCap(ValidationResult report, int teamSize, FormationOptions opts) {
+    @Override
+    public String saveTeamsToCSV(List<Team> teams, List<Participant> unassigned, String filename) throws TeamFormationException {
+        try {
+            return teamCSVRepository.saveTeams(teams, unassigned, filename);
+        } catch (IOException e) {
+            throw new TeamFormationException("Failed to export teams to CSV file.", e);
+        }
+    }
+
+    private TeamFormationResult formInitialTeams(Integer teamSize, ValidationResult report, FormationOptionsResult opts, int maxSameGamePerTeam) throws TeamFormationException {
+        if (report.getParticipants().isEmpty())
+            throw new TeamFormationException("No participants found. Please import or register participants before forming teams.");
+        if (teamSize == null || teamSize <= 0) throw new TeamFormationException("Team size must be greater than 0.");
+
+        List<Team> teams = IntStream.range(1, report.getNumTeams() + 1).mapToObj(i -> new Team("Team-%d".formatted(i))).toList();
+
+        Map<PersonalityType, List<Participant>> byPersonality = groupByPersonality(report.getParticipants());
+        List<Participant> leaders = new ArrayList<>(byPersonality.getOrDefault(PersonalityType.LEADER, Collections.emptyList()));
+        leaders.sort(Comparator.comparingInt(Participant::getSkillLevel).reversed());
+
+        placeLeaders(leaders, teams, maxSameGamePerTeam, opts.isAllowExtraLeaders());
+
+        Map<String, List<Participant>> tiers = categorizeBySkill(byPersonality.entrySet().stream().filter(entry -> entry.getKey() != PersonalityType.LEADER).flatMap(entry -> entry.getValue().stream()).toList());
+        LinkedList<Participant> fillQueue = interleaveTiers(tiers.get("high"), tiers.get("mid"), tiers.get("low"));
+
+        PriorityQueue<Team> heap = new PriorityQueue<>();
+        heap.addAll(teams);
+
+        ExecutorService pool = Executors.newFixedThreadPool(Math.max(2, Runtime.getRuntime().availableProcessors() / 2));
+        List<Participant> remainderList = new ArrayList<>();
+
+        while (!fillQueue.isEmpty()) {
+            Participant p = fillQueue.poll();
+            double globalAvgSkill = report.getParticipants().stream().mapToDouble(Participant::getSkillLevel).average().orElse(0.0);
+            Team best = findBestTeamParallel(pool, new ArrayList<>(heap), p, teamSize, maxSameGamePerTeam, globalAvgSkill);
+            if (best != null) {
+                best.addMember(p);
+                heap.remove(best);
+                heap.offer(best);
+            } else {
+                remainderList.add(p);
+            }
+        }
+
+        if (opts.getRemainderPolicy() == RemainderPolicy.AUTO_DISTRIBUTE) {
+            for (Participant p : new ArrayList<>(remainderList)) {
+                // find the team with the smallest size that can accept this participant
+                Team t = teams.stream().filter(team -> canAddByGameCapRelaxed(team, p, maxSameGamePerTeam, opts.isRelaxGameCap())).min(Comparator.comparingInt(Team::getSize)).orElse(null);
+                if (t != null) {
+                    t.addMember(p);
+                    remainderList.remove(p);
+                }
+            }
+        } else if (opts.getRemainderPolicy() == RemainderPolicy.PROMPT_PER_ITEM) {
+            handleRemainderParticipants(remainderList, teams, maxSameGamePerTeam, opts);
+        }
+
+        pool.shutdownNow();
+
+        return new TeamFormationResult(teams, remainderList);
+    }
+
+    private int computeGameCap(ValidationResult report, int teamSize, FormationOptionsResult opts) {
         int cap = Math.min(2, teamSize);
         long maxFreq = report.getGameCounts().values().stream().mapToLong(Long::longValue).max().orElse(0L);
         if (opts.isRelaxGameCap()) {
@@ -331,17 +347,17 @@ public class TeamServiceImpl implements TeamService {
 
     private Team findBestTeamParallel(ExecutorService pool, List<Team> teamsSnapshot, Participant p, int teamSize, int maxSameGamePerTeam, double globalAvgSkill) throws TeamFormationException {
 
-        List<Callable<TeamScore>> tasks = new ArrayList<>();
+        List<Callable<TeamScoreResult>> tasks = new ArrayList<>();
         for (Team team : teamsSnapshot) {
             tasks.add(new BestTeamTask(team, p, teamSize, maxSameGamePerTeam, globalAvgSkill));
         }
 
         try {
-            List<Future<TeamScore>> futures = pool.invokeAll(tasks);
-            TeamScore best = null;
+            List<Future<TeamScoreResult>> futures = pool.invokeAll(tasks);
+            TeamScoreResult best = null;
 
-            for (Future<TeamScore> f : futures) {
-                TeamScore st = f.get();
+            for (Future<TeamScoreResult> f : futures) {
+                TeamScoreResult st = f.get();
                 if (st.score() <= Double.NEGATIVE_INFINITY / 2) continue;
                 if (best == null || st.score() > best.score()) best = st;
             }
@@ -365,7 +381,7 @@ public class TeamServiceImpl implements TeamService {
         return sameGameCount < (relax ? (maxSameGamePerTeam + (t.getSize() * 0.6)) : maxSameGamePerTeam);
     }
 
-    private void handleRemainderParticipants(List<Participant> remainderList, List<Team> teams, int maxSameGamePerTeam, FormationOptions opts) {
+    private void handleRemainderParticipants(List<Participant> remainderList, List<Team> teams, int maxSameGamePerTeam, FormationOptionsResult opts) {
         System.out.println("\n=== Manual Remainder Assignment ===");
         System.out.println("You chose to review leftover participants one by one.\n");
 
@@ -408,7 +424,7 @@ public class TeamServiceImpl implements TeamService {
         }
     }
 
-    public List<Team> optimizeTeamSkillBalance(List<Team> teams, int teamSize, int maxSameGamePerTeam, int maxIter, double targetGap, int K) {
+    private List<Team> optimizeTeamSkillBalance(List<Team> teams, int maxSameGamePerTeam, int maxIter, double targetGap, int K) {
         if (teams == null || teams.size() < 2) return teams;
         if (K < 1) K = 3;
         final int NO_IMPROVE_LIMIT = 5;
@@ -577,15 +593,6 @@ public class TeamServiceImpl implements TeamService {
         System.out.printf("Min Team = %s (%.3f)%n", finalMinTeam.getId(), finalMinTeam.getAvgSkill());
 
         return teams;
-    }
-
-    @Override
-    public String saveTeamsToCSV(List<Team> teams, List<Participant> unassigned, String filename) throws TeamFormationException {
-        try {
-            return teamCSVRepository.saveTeams(teams,unassigned, filename);
-        } catch (IOException e) {
-            throw new TeamFormationException("Failed to export teams to CSV file.", e);
-        }
     }
 
     private double recalcAvgAfterSwap(Team team, Participant remove, Participant add) {

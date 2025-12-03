@@ -65,7 +65,7 @@ public class Participant {
         if (email != null && email.matches(RegexPatterns.EMAIL)) {
             this.email = email;
         } else {
-            throw new InvalidAttributeException("Email must be in a valid format.");
+            throw new InvalidAttributeException("Email must be in a valid format, and ends with '@university.edu'.");
         }
     }
 

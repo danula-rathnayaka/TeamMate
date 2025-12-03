@@ -1,7 +1,7 @@
 package iit.edu.tms.util;
 
-import iit.edu.tms.exception.YamlLoadException;
-import org.junit.jupiter.api.*;
+import iit.edu.tms.exception.ConfigurationException;
+import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
 import java.util.List;
@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class SurveyQuestionLoaderTest {
 
     @Test
-    void testLoadQuestions_Success() throws YamlLoadException {
+    void testLoadQuestions_Success() throws ConfigurationException {
         List<String> questions = SurveyQuestionLoader.getQuestions();
 
         assertNotNull(questions, "Questions list should not be null");
@@ -20,7 +20,7 @@ class SurveyQuestionLoaderTest {
     }
 
     @Test
-    void testLoadQuestions_CachedResult() throws YamlLoadException {
+    void testLoadQuestions_CachedResult() throws ConfigurationException {
         List<String> q1 = SurveyQuestionLoader.getQuestions();
         List<String> q2 = SurveyQuestionLoader.getQuestions();
 
@@ -39,19 +39,16 @@ class SurveyQuestionLoaderTest {
 
     @Test
     void testYamlFileExists() {
-        var stream = SurveyQuestionLoader.class
-                .getClassLoader()
-                .getResourceAsStream("survey_questions.yaml");
+        var stream = SurveyQuestionLoader.class.getClassLoader().getResourceAsStream("survey_questions.yaml");
 
         assertNotNull(stream, "survey_questions.yaml must exist in classpath resources");
     }
 
     @Test
-    void testLoadedQuestionContent() throws YamlLoadException {
+    void testLoadedQuestionContent() throws ConfigurationException {
         List<String> questions = SurveyQuestionLoader.getQuestions();
 
         assertFalse(questions.isEmpty(), "Questions must not be empty");
-        assertTrue(questions.stream().allMatch(s -> s instanceof String && !s.trim().isEmpty()),
-                "All entries must be non-empty strings");
+        assertTrue(questions.stream().allMatch(s -> s instanceof String && !s.trim().isEmpty()), "All entries must be non-empty strings");
     }
 }

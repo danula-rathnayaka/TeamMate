@@ -1,7 +1,6 @@
 package iit.edu.tms.exception;
 
 public class TeamFormationException extends Exception {
-
     public TeamFormationException(String message) {
         super(message);
     }

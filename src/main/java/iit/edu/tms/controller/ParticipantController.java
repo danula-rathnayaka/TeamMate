@@ -46,7 +46,7 @@ public class ParticipantController {
             // Get valid and unique email
             String email = "";
             while (true) {
-                email = CLIInputHandler.getValidatedInput("Please enter Participant Email: ", RegexPatterns.EMAIL, "Invalid email format. Please enter a valid email.");
+                email = CLIInputHandler.getValidatedInput("Please enter Participant Email: ", RegexPatterns.EMAIL, "Invalid email. Please enter a valid email that ends with '@university.edu'.");
 
                 if (service.isParticipantEmailExist(email)) {
                     System.out.println("The email already exists. Please enter a new Participant Email.");

@@ -2,7 +2,7 @@ package iit.edu.tms.service.task;
 
 import iit.edu.tms.model.Participant;
 import iit.edu.tms.model.Team;
-import iit.edu.tms.service.result.TeamScore;
+import iit.edu.tms.service.result.TeamScoreResult;
 
 import java.util.HashSet;
 import java.util.Random;
@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.stream.Collectors;
 
-public class BestTeamTask implements Callable<TeamScore> {
+public class BestTeamTask implements Callable<TeamScoreResult> {
     private final Team team;
     private final Participant participant;
     private final Integer teamSize;
@@ -27,11 +27,11 @@ public class BestTeamTask implements Callable<TeamScore> {
     }
 
     @Override
-    public TeamScore call() throws Exception {
+    public TeamScoreResult call() throws Exception {
         // --- Hard constraints ---
-        if (this.team.getSize() >= teamSize) return new TeamScore(team, Double.NEGATIVE_INFINITY);
+        if (this.team.getSize() >= teamSize) return new TeamScoreResult(team, Double.NEGATIVE_INFINITY);
         long sameGameCount = team.getMembers().stream().filter(m -> m.getGame() == participant.getGame()).count();
-        if (sameGameCount >= maxSameGamePerTeam) return new TeamScore(team, Double.NEGATIVE_INFINITY);
+        if (sameGameCount >= maxSameGamePerTeam) return new TeamScoreResult(team, Double.NEGATIVE_INFINITY);
 
         // Smaller teams get higher preference (to balance sizes)
         double sizeScore = (teamSize - this.team.getSize()) / (double) teamSize;
@@ -69,6 +69,6 @@ public class BestTeamTask implements Callable<TeamScore> {
                 + (0.20 * roleScore) + (0.05 * balanceScore) + rand;
 
 
-        return new TeamScore(team, score);
+        return new TeamScoreResult(team, score);
     }
 }

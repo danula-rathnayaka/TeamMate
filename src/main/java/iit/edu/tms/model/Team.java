@@ -61,7 +61,7 @@ public class Team implements Comparable<Team> {
     private void recalcAfterAdd(Participant p) {
         int n = members.size();
         avgSkill = ((avgSkill * (n - 1)) + p.getSkillLevel()) / n;
-        if (p.getPersonalityType() != null && p.getPersonalityType().name().equals("LEADER")) leaderCount++;
+        if (p.getPersonalityType() == PersonalityType.LEADER) leaderCount++;
         roleCount.put(p.getRole().name(), roleCount.getOrDefault(p.getRole().name(), 0) + 1);
         gameCount.put(p.getGame(), gameCount.getOrDefault(p.getGame(), 0) + 1);
     }
@@ -73,7 +73,7 @@ public class Team implements Comparable<Team> {
         gameCount.clear();
         for (Participant p : members) {
             sum += p.getSkillLevel();
-            if (p.getPersonalityType() != null && p.getPersonalityType().name().equals("LEADER")) leaderCount++;
+            if (p.getPersonalityType() == PersonalityType.LEADER) leaderCount++;
             roleCount.put(p.getRole().name(), roleCount.getOrDefault(p.getRole().name(), 0) + 1);
             gameCount.put(p.getGame(), gameCount.getOrDefault(p.getGame(), 0) + 1);
         }
