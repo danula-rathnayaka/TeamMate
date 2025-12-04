@@ -56,6 +56,11 @@ public class BestTeamTask implements Callable<TeamScoreResult> {
         // The more unique roles, the better (cap at 3)
         double roleScore = Math.min(1.0, rolesAfter.size() / 3.0);
 
+        // --- Game diversity score (Soft Constraint) ---
+        // Even if we are allowed to add more same-game players (relaxed cap), we prefer not to.
+        // Score is higher if the team has fewer people playing this game.
+        double gameScore = 1.0 - ((double) sameGameCount / teamSize);
+
         // --- Team balance score (prefer even distribution of members) ---
         double sizeBalancePenalty = Math.abs((this.team.getSize() + 1) - (teamSize / 2.0)) / (double) teamSize;
         double balanceScore = 1.0 - sizeBalancePenalty;
@@ -64,8 +69,10 @@ public class BestTeamTask implements Callable<TeamScoreResult> {
         double rand = new Random().nextDouble() * 0.05;
 
         // Adjust weights depending on your priorities
-        double score = (0.35 * sizeScore) + (0.40 * skillScore)   // prioritize skill balance
-                + (0.20 * roleScore) + (0.05 * balanceScore) + rand;
+        // Reduced Skill/Size slightly to make room for Game Diversity
+        double score = (0.30 * sizeScore) + (0.35 * skillScore) 
+                + (0.15 * roleScore) + (0.15 * gameScore) 
+                + (0.05 * balanceScore) + rand;
 
 
         return new TeamScoreResult(team, score);

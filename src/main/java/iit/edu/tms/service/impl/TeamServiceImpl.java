@@ -34,7 +34,7 @@ public class TeamServiceImpl implements TeamService {
             throw new TeamFormationException("Organizer authentication required. Please log in first.");
         }
 
-        int maxSameGamePerTeam = this.computeGameCap(report, report.getTeamSize(), opts);
+        int maxSameGamePerTeam = this.computeGameCap(report.getTeamSize(), opts);
 
         TeamFormationResult initialTeamFormationResult = this.formInitialTeams(report.getTeamSize(), report, opts, maxSameGamePerTeam);
 
@@ -150,10 +150,13 @@ public class TeamServiceImpl implements TeamService {
 
         if (report.getGameCounts() != null && !report.getGameCounts().isEmpty()) {
             long maxFreq = report.getGameCounts().values().stream().mapToLong(Long::longValue).max().orElse(0L);
-            if (maxFreq > report.getTotal() * 0.6) {
-                System.out.println("\nHigh concentration detected in one game (" + maxFreq + " players >60%).");
-                System.out.println("[1] Enforce strict game cap");
-                System.out.println("[2] Relax game cap");
+            int defaultCap = (int) Math.ceil(report.getTeamSize() * 0.5);
+
+            if (maxFreq > (long) report.getNumTeams() * defaultCap) {
+                System.out.println("\nHigh concentration detected in one game (" + maxFreq + " players).");
+                System.out.println("This exceeds the default capacity (" + defaultCap + " per team).");
+                System.out.println("[1] Enforce strict game cap (" + defaultCap + " per team)");
+                System.out.println("[2] Relax game cap (allow up to " + report.getTeamSize() + " per team)");
                 String choice = CLIInputHandler.getValidatedInput("Enter 1/2: ", s -> s.equals("1") || s.equals("2"), "Invalid choice. Enter 1 or 2.");
                 opts.setRelaxGameCap("2".equals(choice));
             }
@@ -222,7 +225,6 @@ public class TeamServiceImpl implements TeamService {
 
         if (opts.getRemainderPolicy() == RemainderPolicy.AUTO_DISTRIBUTE) {
             for (Participant p : new ArrayList<>(remainderList)) {
-                // find the team with the smallest size that can accept this participant
                 Team t = teams.stream().filter(team -> canAddByGameCapRelaxed(team, p, maxSameGamePerTeam, opts.isRelaxGameCap())).min(Comparator.comparingInt(Team::getSize)).orElse(null);
                 if (t != null) {
                     t.addMember(p);
@@ -238,25 +240,19 @@ public class TeamServiceImpl implements TeamService {
         return new TeamFormationResult(teams, remainderList);
     }
 
-    private int computeGameCap(ValidationResult report, int teamSize, FormationOptionsResult opts) {
-        int cap = Math.min(2, teamSize);
-        long maxFreq = report.getGameCounts().values().stream().mapToLong(Long::longValue).max().orElse(0L);
+    private int computeGameCap(int teamSize, FormationOptionsResult opts) {
+        int defaultCap = (int) Math.ceil(teamSize * 0.5);
+
         if (opts.isRelaxGameCap()) {
-            cap = Math.min(teamSize, Math.max(cap, 3));
-        } else {
-            if (maxFreq > report.getTotal() * 0.6) {
-                cap = Math.min(teamSize, cap);
-            }
+            return teamSize;
         }
-        return cap;
+
+        return defaultCap;
     }
 
     private Map<PersonalityType, List<Participant>> groupByPersonality(List<Participant> participants) {
         Map<PersonalityType, List<Participant>> grouped = participants.stream().collect(Collectors.groupingBy(Participant::getPersonalityType));
-
-        // Sort each group by skill level (descending)
         grouped.replaceAll((type, list) -> list.stream().sorted(Comparator.comparingInt(Participant::getSkillLevel).reversed()).toList());
-
         return grouped;
     }
 
@@ -377,7 +373,7 @@ public class TeamServiceImpl implements TeamService {
 
     private boolean canAddByGameCapRelaxed(Team t, Participant p, int maxSameGamePerTeam, boolean relax) {
         long sameGameCount = t.getMembers().stream().filter(m -> m.getGame().equals(p.getGame())).count();
-        return sameGameCount < (relax ? (maxSameGamePerTeam + (t.getSize() * 0.6)) : maxSameGamePerTeam);
+        return sameGameCount < maxSameGamePerTeam;
     }
 
     private void handleRemainderParticipants(List<Participant> remainderList, List<Team> teams, int maxSameGamePerTeam, FormationOptionsResult opts) {

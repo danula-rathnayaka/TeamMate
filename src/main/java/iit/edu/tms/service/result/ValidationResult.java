@@ -176,7 +176,7 @@ public class ValidationResult {
         // 6. Game/Sport variety
         if (gameCounts != null) {
             long maxFreq = gameCounts.values().stream().mapToLong(Long::longValue).max().orElse(0L);
-            int maxPerTeam = 2; // cap per team
+            int maxPerTeam = (int) Math.ceil(teamSize * 0.5);
             if (maxFreq > (long) numTeams * maxPerTeam)
                 w.add("High concentration: one game has " + maxFreq + " players (> " + maxPerTeam + " per team).");
         }
