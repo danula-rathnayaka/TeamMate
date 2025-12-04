@@ -14,4 +14,6 @@ public interface ParticipantService {
     boolean isParticipantIdExist(String id);
 
     boolean isParticipantEmailExist(String email);
+
+    List<Participant> getAllParticipants();
 }

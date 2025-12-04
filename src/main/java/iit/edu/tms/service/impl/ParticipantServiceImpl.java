@@ -77,4 +77,9 @@ public class ParticipantServiceImpl implements ParticipantService {
         // Check if a participant with the given email already exists
         return repository.isParticipantEmailExist(email);
     }
+
+    @Override
+    public List<Participant> getAllParticipants() {
+        return repository.getAllParticipants();
+    }
 }
