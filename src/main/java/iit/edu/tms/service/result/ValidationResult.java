@@ -110,7 +110,7 @@ public class ValidationResult {
         this.participants = participants;
     }
 
-    // Role shortage messages
+    // Generate role shortage warning messages
     public Map<RoleType, String> roleShortageMessages() {
         Map<RoleType, String> out = new HashMap<>();
         if (roleCounts == null || roleCounts.isEmpty()) return out;
@@ -141,23 +141,23 @@ public class ValidationResult {
         return out;
     }
 
-
+    // Generate general warnings based on participant distribution
     public List<String> getWarnings() {
         List<String> w = new ArrayList<>();
 
-        // 1. Leaders check
+        // Leaders check
         if (leaders < numTeams) w.add("Not enough Leaders: " + leaders + " for " + numTeams + " teams.");
         if (leaders > numTeams) w.add("Too many Leaders: " + leaders + " for " + numTeams + " teams.");
 
-        // 2. Thinkers check
+        // Thinkers check
         if (thinkers < numTeams) w.add("Thinkers fewer than teams: " + thinkers + ".");
 
-        // 3. Balanced participants check
+        // Balanced participants check
         long balancedNeeded = Math.max(0, (numTeams) - (leaders + thinkers));
         if (balanced < balancedNeeded)
             w.add("Not enough Balanced participants to fill teams. Needed at least " + balancedNeeded + ", available: " + balanced);
 
-        // --- Role Diversity Check ---
+        //  Role Diversity Check
         if (roleCounts != null && !roleCounts.isEmpty()) {
             // Minimum distinct roles per team
             int minRolesPerTeam = teamSize <= 5 ? 3 : Math.min(teamSize, roleCounts.size());
@@ -170,10 +170,10 @@ public class ValidationResult {
             }
         }
 
-        // 5. Leftover participants after division
+        // Leftover participants after division
         if (leftover != 0) w.add("Leftover participants after exact division: " + leftover);
 
-        // 6. Game/Sport variety
+        // Game/Sport variety
         if (gameCounts != null) {
             long maxFreq = gameCounts.values().stream().mapToLong(Long::longValue).max().orElse(0L);
             int maxPerTeam = (int) Math.ceil(teamSize * 0.5);
@@ -184,8 +184,7 @@ public class ValidationResult {
         return w;
     }
 
-
-    // Print the details
+    // Print detailed validation results
     public void print() {
         System.out.println("\nTotal participants: " + this.participants.size());
         System.out.println("Calculated number of teams: " + this.numTeams + " (remainder: " + leftover + ")");

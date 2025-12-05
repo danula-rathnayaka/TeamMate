@@ -2,7 +2,7 @@ package iit.edu.tms.service;
 
 import iit.edu.tms.exception.InvalidAttributeException;
 import iit.edu.tms.model.*;
-import iit.edu.tms.repository.impl.InMemoryParticipantRepository;
+import iit.edu.tms.repository.impl.CSVParticipantRepository;
 import iit.edu.tms.service.impl.ParticipantServiceImpl;
 import iit.edu.tms.service.result.PersonalityResult;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,7 +19,7 @@ class ParticipantServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        service = new ParticipantServiceImpl(new InMemoryParticipantRepository());
+        service = new ParticipantServiceImpl(new CSVParticipantRepository());
     }
 
     @Test
@@ -45,7 +45,7 @@ class ParticipantServiceImplTest {
 
     @Test
     void testSaveAndCheckParticipant() {
-        Participant p = new Participant("P001", "Danula", "danula@test.com", GameType.CHESS, 5, RoleType.STRATEGIST, 80, PersonalityType.BALANCED);
+        Participant p = new Participant("P001", "Danula", "danula@test.com", "CHESS", 5, RoleType.STRATEGIST, 80, PersonalityType.BALANCED);
         service.saveParticipant(p);
         assertTrue(service.isParticipantIdExist("P001"));
         assertTrue(service.isParticipantEmailExist("danula@test.com"));

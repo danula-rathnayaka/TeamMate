@@ -7,5 +7,6 @@ import java.io.IOException;
 import java.util.List;
 
 public interface TeamCSVRepository {
+    // Save teams and unassigned participants to a CSV file, returns the file path of the saved CSV
     String saveTeams(List<Team> teams, List<Participant> unassigned, String fileName) throws IOException;
 }

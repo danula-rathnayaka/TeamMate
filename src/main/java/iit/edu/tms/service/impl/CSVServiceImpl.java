@@ -17,12 +17,19 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static java.util.concurrent.Executors.newFixedThreadPool;
+
 public class CSVServiceImpl implements CSVService {
+    // Logger instance for CSVService
     private static final Logger logger = LoggerService.getLogger(CSVServiceImpl.class);
+    // Participant Repository
     private final ParticipantRepository repository;
 
     // Constructor to inject ParticipantRepository instance
@@ -34,10 +41,12 @@ public class CSVServiceImpl implements CSVService {
     public CSVImportResult importParticipantsFromCSV(String csvPath) throws CSVImportException {
         Path path = Path.of(csvPath);
 
+        // Check if file exists
         if (!Files.exists(path)) {
             throw new CSVImportException(String.format("CSV file not found at path: '%s'. Please verify the file path exists.", csvPath));
         }
 
+        // Check if file is empty
         try {
             if (Files.size(path) == 0) {
                 throw new CSVImportException("CSV file is empty. Please provide a file with participant data.");
@@ -47,11 +56,12 @@ public class CSVServiceImpl implements CSVService {
         }
 
         // Build initial thread-safe sets seeded with existing repository values.
-        Set<String> participantIds = java.util.concurrent.ConcurrentHashMap.newKeySet();
-        Set<String> participantEmails = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        Set<String> participantIds = ConcurrentHashMap.newKeySet();
+        Set<String> participantEmails = ConcurrentHashMap.newKeySet();
         participantIds.addAll(repository.getAllParticipantIds());
         participantEmails.addAll(repository.getAllParticipantEmails());
 
+        // Lists to track import results
         List<Participant> successParticipants = new ArrayList<>();
         List<String> errorIds = new ArrayList<>();
         List<String> duplicateIds = new ArrayList<>();
@@ -60,16 +70,18 @@ public class CSVServiceImpl implements CSVService {
         // Decide thread pool size (tunable). Use at most available processors * 2 as a starting point.
         int cpus = Runtime.getRuntime().availableProcessors();
         int poolSize = Math.max(2, Math.min(32, cpus * 2));
-        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(poolSize);
+        ExecutorService pool = newFixedThreadPool(poolSize);
 
-        List<java.util.concurrent.Callable<ParseResult>> tasks = new ArrayList<>();
+        List<Callable<ParseResult>> tasks = new ArrayList<>();
 
         try (BufferedReader reader = Files.newBufferedReader(path)) {
+            // Read header line
             String firstLine = reader.readLine();
             if (firstLine == null || firstLine.trim().isEmpty()) {
                 throw new CSVImportException("CSV file is empty. Please provide a file with participant data.");
             }
 
+            // Check if CSV contains only header
             if (firstLine.toLowerCase().contains("email") && !reader.ready()) {
                 throw new CSVImportException("No participant data found in CSV file after the header row.");
             }
@@ -82,6 +94,8 @@ public class CSVServiceImpl implements CSVService {
                 final String currentLine = line;
                 final int currentLineNumber = lineNumber;
                 // Create a ParticipantParseTask and add to the tasks list
+
+                // SQ UPD - 2.1.7.1
                 tasks.add(new ParticipantParseTask(currentLine, currentLineNumber, participantIds, participantEmails, logger));
             }
 
@@ -124,18 +138,22 @@ public class CSVServiceImpl implements CSVService {
 
             // Persist results in a single repository call (sequential, main thread)
             if (!successParticipants.isEmpty()) {
+                // SQ UPD - 2.1.7.2
                 repository.saveAllParticipants(successParticipants);
             }
 
+        // SQ UPD - 2.1.7.3
         } catch (MalformedInputException e) {
+            // Handle malformed or invalid input
             throw new CSVImportException("CSV file contains invalid characters or is not encoded in UTF-8. Please check the file encoding and re-save it in UTF-8 format.", e);
         } catch (IOException e) {
+            // Handle file handling errors gracefully
             throw new CSVImportException(String.format("Failed to read CSV file: %s", e.getMessage()), e);
         } finally {
             // Shutdown thread pool
             pool.shutdown();
         }
 
-        return new CSVImportResult(successParticipants, errorIds, duplicateIds, duplicateEmails);
+        return new CSVImportResult(successParticipants, errorIds, duplicateIds, duplicateEmails); // SQ UPD - 2.1.8
     }
 }

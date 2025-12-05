@@ -27,13 +27,12 @@ public class Participant {
     }
 
     // Getter and setter methods with validation logic
-
     public String getId() {
         return id;
     }
 
     public void setId(String id) {
-        // Validate participant ID format (must be "PXXX")
+        // Validate participant ID format
         if (id != null && id.matches(RegexPatterns.PARTICIPANT_ID)) {
             this.id = id;
         } else {

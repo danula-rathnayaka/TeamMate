@@ -1,7 +1,6 @@
 package iit.edu.tms.util;
 
 public final class RegexPatterns {
-
     // Regex pattern for Participant ID (starts with "P" or "p" followed by 3 or more digits)
     public static final String PARTICIPANT_ID = "[Pp]\\d{3,}";
 

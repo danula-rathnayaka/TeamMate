@@ -9,7 +9,6 @@ import java.util.Arrays;
 import java.util.stream.Collectors;
 
 public class CSVParticipantParser {
-
     // Private constructor to prevent instantiation of the utility class
     private CSVParticipantParser() {
     }
@@ -91,7 +90,7 @@ public class CSVParticipantParser {
         }
 
         // Return a new Participant object
-        return new Participant(id, name, email, gameStr, skill, role, score, personalityType);
+        return new Participant(id, name, email, gameStr, skill, role, score, personalityType); // SQ UPD - 2.1.7.1.2.1
     }
 
     // Helper method to strip extra spaces or quotes from the CSV column value

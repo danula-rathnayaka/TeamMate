@@ -4,5 +4,5 @@ import iit.edu.tms.exception.CSVImportException;
 import iit.edu.tms.service.result.CSVImportResult;
 
 public interface CSVService {
-    CSVImportResult importParticipantsFromCSV(String csvPath) throws CSVImportException;
+    CSVImportResult importParticipantsFromCSV(String csvPath) throws CSVImportException; // Import participants from csv
 }

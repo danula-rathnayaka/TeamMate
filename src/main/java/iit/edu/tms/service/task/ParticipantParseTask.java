@@ -11,7 +11,6 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class ParticipantParseTask implements Callable<ParseResult> {
-
     private final String line;
     private final int lineNumber;
     private final Set<String> idSet;
@@ -31,7 +30,7 @@ public class ParticipantParseTask implements Callable<ParseResult> {
     }
 
     @Override
-    public ParseResult call() {
+    public ParseResult call() {  // SQ UPD - 2.1.7.1.1
         try {
             if (line == null || line.trim().isEmpty()) {
                 return ParseResult.error("Line " + lineNumber + ": empty line", lineNumber);
@@ -40,7 +39,7 @@ public class ParticipantParseTask implements Callable<ParseResult> {
             String[] cols = line.split(",", -1);
             Participant p;
             try {
-                p = CSVParticipantParser.parse(cols, lineNumber);
+                p = CSVParticipantParser.parse(cols, lineNumber); // SQ UPD - 2.1.7.1.2 & 2.1.7.1.3
             } catch (CSVImportException e) {
                 // parsing/validation error -> return error result
                 return ParseResult.error(e.getMessage(), lineNumber);
@@ -59,7 +58,7 @@ public class ParticipantParseTask implements Callable<ParseResult> {
             }
 
             // success - return parsed participant
-            return ParseResult.success(p, lineNumber);
+            return ParseResult.success(p, lineNumber); // SQ UPD - 2.1.7.1.4
 
         } catch (Exception ex) {
             // Defensive catch: never let a task throw unchecked exceptions that crash the pool

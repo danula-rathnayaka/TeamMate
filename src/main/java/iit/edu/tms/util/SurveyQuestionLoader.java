@@ -12,7 +12,6 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class SurveyQuestionLoader {
-
     private static final Logger logger = LoggerService.getLogger(SurveyQuestionLoader.class);
 
     // Holds the async loaded questions
@@ -36,7 +35,7 @@ public class SurveyQuestionLoader {
 
     public static List<String> getQuestions() throws ConfigurationException {
         try {
-            List<String> result = questionsFuture.get();
+            List<String> result = questionsFuture.get(); // SQ RP 2.1.12.1
             if (result.isEmpty()) {
                 throw new ConfigurationException("Survey questions could not be loaded from configuration.");
             }

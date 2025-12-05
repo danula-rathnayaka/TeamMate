@@ -27,7 +27,7 @@ public class BestTeamTask implements Callable<TeamScoreResult> {
 
     @Override
     public TeamScoreResult call() throws Exception {
-        // --- Hard constraints ---
+        // Hard constraints
         if (this.team.getSize() >= teamSize) return new TeamScoreResult(team, Double.NEGATIVE_INFINITY);
         long sameGameCount = team.getMembers().stream().filter(m -> m.getGame().equals(participant.getGame())).count();
         if (sameGameCount >= maxSameGamePerTeam) return new TeamScoreResult(team, Double.NEGATIVE_INFINITY);
@@ -53,19 +53,19 @@ public class BestTeamTask implements Callable<TeamScoreResult> {
 
         Set<String> rolesAfter = new HashSet<>(rolesBefore);
         rolesAfter.add(participant.getRole().name());
-        // The more unique roles, the better (cap at 3)
+        // The more unique roles, the better
         double roleScore = Math.min(1.0, rolesAfter.size() / 3.0);
 
-        // --- Game diversity score (Soft Constraint) ---
+        // Game diversity score (Soft Constraint)
         // Even if we are allowed to add more same-game players (relaxed cap), we prefer not to.
         // Score is higher if the team has fewer people playing this game.
         double gameScore = 1.0 - ((double) sameGameCount / teamSize);
 
-        // --- Team balance score (prefer even distribution of members) ---
+        // Team balance score (prefer even distribution of members)
         double sizeBalancePenalty = Math.abs((this.team.getSize() + 1) - (teamSize / 2.0)) / (double) teamSize;
         double balanceScore = 1.0 - sizeBalancePenalty;
 
-        // --- Random tie-breaker to add slight variety ---
+        // Random tie-breaker to add slight variety
         double rand = new Random().nextDouble() * 0.05;
 
         // Adjust weights depending on your priorities

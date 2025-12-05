@@ -10,23 +10,27 @@ public record CSVImportResult(
         List<String> duplicateIds,
         List<String> duplicateEmails
 ) {
-
+    // Returns the count of successful imports
     public int successCount() {
         return successParticipants.size();
     }
 
+    // Returns the count of errors
     public int errorCount() {
         return errorIds.size();
     }
 
+    // Returns the count of duplicate IDs
     public int duplicateIdCount() {
         return duplicateIds.size();
     }
 
+    // Returns the count of duplicate emails
     public int duplicateEmailCount() {
         return duplicateEmails.size();
     }
 
+    // Generates a formatted string summary of import results
     @Override
     public String toString() {
         return """

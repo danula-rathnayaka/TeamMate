@@ -3,6 +3,7 @@ package iit.edu.tms.model;
 import java.util.*;
 
 public class Team implements Comparable<Team> {
+    // Team attributes
     private final String id;
     private final List<Participant> members;
     private final Map<String, Integer> roleCount;
@@ -10,6 +11,7 @@ public class Team implements Comparable<Team> {
     private double avgSkill;
     private int leaderCount;
 
+    // Constructor to initialize a team
     public Team(String id) {
         this.id = id;
         this.members = new ArrayList<>();
@@ -19,6 +21,7 @@ public class Team implements Comparable<Team> {
         this.leaderCount = 0;
     }
 
+    // Setters and Getters
     public String getId() {
         return id;
     }
@@ -47,17 +50,20 @@ public class Team implements Comparable<Team> {
         return Collections.unmodifiableSet(gameCount.keySet());
     }
 
+    // Add a participant and update team stats
     public void addMember(Participant p) {
         if (p == null) return;
         members.add(p);
         recalcAfterAdd(p);
     }
 
+    // Remove a participant and recalculate all stats
     public void removeMember(Participant p) {
         if (p == null) return;
         if (members.remove(p)) recalcFull();
     }
 
+    // Recalculate stats after adding a participant
     private void recalcAfterAdd(Participant p) {
         int n = members.size();
         avgSkill = ((avgSkill * (n - 1)) + p.getSkillLevel()) / n;
@@ -66,6 +72,7 @@ public class Team implements Comparable<Team> {
         gameCount.put(p.getGame(), gameCount.getOrDefault(p.getGame(), 0) + 1);
     }
 
+    // Full recalculation of stats after removal
     private void recalcFull() {
         double sum = 0;
         leaderCount = 0;
@@ -80,6 +87,7 @@ public class Team implements Comparable<Team> {
         avgSkill = members.isEmpty() ? 0.0 : sum / members.size();
     }
 
+    // Compare teams: size → avgSkill → leader count
     @Override
     public int compareTo(Team other) {
         if (other == null) return -1;
@@ -93,6 +101,7 @@ public class Team implements Comparable<Team> {
         return Integer.compare(this.getLeaderCount(), other.getLeaderCount());
     }
 
+    // Display team in table format
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();

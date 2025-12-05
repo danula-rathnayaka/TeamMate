@@ -1,12 +1,11 @@
 package iit.edu.tms.service;
 
 import iit.edu.tms.exception.CSVImportException;
-import iit.edu.tms.model.GameType;
 import iit.edu.tms.model.Participant;
 import iit.edu.tms.model.PersonalityType;
 import iit.edu.tms.model.RoleType;
 import iit.edu.tms.repository.ParticipantRepository;
-import iit.edu.tms.repository.impl.InMemoryParticipantRepository;
+import iit.edu.tms.repository.impl.CSVParticipantRepository;
 import iit.edu.tms.service.impl.CSVServiceImpl;
 import iit.edu.tms.service.result.CSVImportResult;
 import org.junit.jupiter.api.AfterEach;
@@ -28,16 +27,14 @@ class CSVServiceImplTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        repository = new InMemoryParticipantRepository();
+        repository = new CSVParticipantRepository();
         service = new CSVServiceImpl(repository);
         tempDir = Files.createTempDirectory("csv_tests_");
     }
 
     @AfterEach
     void tearDown() throws IOException {
-        Files.walk(tempDir)
-                .sorted((a, b) -> b.compareTo(a))
-                .forEach(p -> p.toFile().delete());
+        Files.walk(tempDir).sorted((a, b) -> b.compareTo(a)).forEach(p -> p.toFile().delete());
     }
 
     private Path createTempCSV(String name, String content) throws IOException {
@@ -65,8 +62,7 @@ class CSVServiceImplTest {
 
     @Test
     void import_duplicates_detected() throws Exception {
-        repository.saveParticipant(new Participant("P0001", "Old", "user1@university.edu",
-                GameType.CHESS, 2, RoleType.STRATEGIST, 95, PersonalityType.LEADER));
+        repository.saveParticipant(new Participant("P0001", "Old", "user1@university.edu", "CHESS", 2, RoleType.STRATEGIST, 95, PersonalityType.LEADER));
 
         String content = """
                 ID,Name,Email,PreferredGame,SkillLevel,PreferredRole,PersonalityScore,PersonalityType
@@ -101,8 +97,7 @@ class CSVServiceImplTest {
 
     @Test
     void import_file_not_found() {
-        assertThrows(CSVImportException.class, () ->
-                service.importParticipantsFromCSV("no_file.csv"));
+        assertThrows(CSVImportException.class, () -> service.importParticipantsFromCSV("no_file.csv"));
     }
 
     @Test
@@ -127,17 +122,14 @@ class CSVServiceImplTest {
     @Test
     void import_empty_file() throws IOException {
         Path csv = createTempCSV("empty.csv", "");
-        assertThrows(CSVImportException.class, () ->
-                service.importParticipantsFromCSV(csv.toString()));
+        assertThrows(CSVImportException.class, () -> service.importParticipantsFromCSV(csv.toString()));
     }
 
     @Test
     void import_header_only() throws IOException {
-        Path csv = createTempCSV("header.csv",
-                "ID,Name,Email,PreferredGame,SkillLevel,PreferredRole,PersonalityScore,PersonalityType");
+        Path csv = createTempCSV("header.csv", "ID,Name,Email,PreferredGame,SkillLevel,PreferredRole,PersonalityScore,PersonalityType");
 
-        assertThrows(CSVImportException.class, () ->
-                service.importParticipantsFromCSV(csv.toString()));
+        assertThrows(CSVImportException.class, () -> service.importParticipantsFromCSV(csv.toString()));
     }
 
     @Test
@@ -194,8 +186,7 @@ class CSVServiceImplTest {
         b.append("ID,Name,Email,PreferredGame,SkillLevel,PreferredRole,PersonalityScore,PersonalityType\n");
 
         for (int i = 1; i <= 200; i++) {
-            b.append("P").append(String.format("%03d", i))
-                    .append(",A,A").append(i).append("@u.com,Chess,3,Strategist,70,Leader\n");
+            b.append("P").append(String.format("%03d", i)).append(",A,A").append(i).append("@u.com,Chess,3,Strategist,70,Leader\n");
         }
 
         Path csv = createTempCSV("stress.csv", b.toString());
@@ -212,7 +203,6 @@ class CSVServiceImplTest {
         byte[] bytes = {(byte) 0xFF, (byte) 0xFE, (byte) 0xFA};
         Files.write(csv, bytes);
 
-        assertThrows(CSVImportException.class, () ->
-                service.importParticipantsFromCSV(csv.toString()));
+        assertThrows(CSVImportException.class, () -> service.importParticipantsFromCSV(csv.toString()));
     }
 }
